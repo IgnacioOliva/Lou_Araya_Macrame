@@ -26,6 +26,8 @@ import com.example.louarayamacrame.ui.theme.CreamBackground
 import com.example.louarayamacrame.ui.theme.TerracottaPrimary
 import com.example.louarayamacrame.ui.theme.TextDark
 import com.example.louarayamacrame.ui.theme.TextMedium
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,9 +95,16 @@ fun RegisterScreen(
 
             OutlinedTextField(
                 value = viewModel.email,
-                onValueChange = { viewModel.email = it },
+                onValueChange = {
+                    viewModel.email = it
+                    viewModel.emailError = null
+                },
                 label = { Text("Correo electrónico") },
                 leadingIcon = { Icon(imageVector = Icons.Default.Email, contentDescription = null, tint = TextDark) },
+                isError = viewModel.emailError != null,
+                supportingText = { viewModel.emailError?.let { Text(it) } },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 shape = RoundedCornerShape(12.dp)
             )
@@ -111,10 +120,30 @@ fun RegisterScreen(
 
             OutlinedTextField(
                 value = viewModel.password,
-                onValueChange = { viewModel.password = it },
+                onValueChange = {
+                    viewModel.password = it
+                    viewModel.confirmPasswordError = null
+                },
                 label = { Text("Contraseña") },
                 leadingIcon = { Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = TextDark) },
                 visualTransformation = PasswordVisualTransformation(),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                shape = RoundedCornerShape(12.dp)
+            )
+
+            OutlinedTextField(
+                value = viewModel.confirmPassword,
+                onValueChange = {
+                    viewModel.confirmPassword = it
+                    viewModel.confirmPasswordError = null
+                },
+                label = { Text("Repetir contraseña") },
+                leadingIcon = { Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = TextDark) },
+                visualTransformation = PasswordVisualTransformation(),
+                isError = viewModel.confirmPasswordError != null,
+                supportingText = { viewModel.confirmPasswordError?.let { Text(it) } },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 shape = RoundedCornerShape(12.dp)
             )

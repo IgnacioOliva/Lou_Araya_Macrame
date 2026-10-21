@@ -1,5 +1,7 @@
 package com.example.louarayamacrame.ui.auth
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +26,7 @@ import com.example.louarayamacrame.ui.theme.CreamBackground
 import com.example.louarayamacrame.ui.theme.TerracottaPrimary
 import com.example.louarayamacrame.ui.theme.TextDark
 import com.example.louarayamacrame.ui.theme.TextMedium
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,9 +116,16 @@ fun LoginScreen(
 
                 OutlinedTextField(
                     value = viewModel.email,
-                    onValueChange = { viewModel.email = it },
+                    onValueChange = {
+                        viewModel.email = it
+                        viewModel.emailError = null
+                    },
                     label = { Text("Correo electrónico") },
                     leadingIcon = { Icon(imageVector = Icons.Default.Email, contentDescription = null, tint = TextDark) },
+                    isError = viewModel.emailError != null,
+                    supportingText = { viewModel.emailError?.let { Text(it) } },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp),
