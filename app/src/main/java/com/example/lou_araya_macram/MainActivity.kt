@@ -4,13 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.lou_araya_macram.ui.LocalAppContainer
+import com.example.lou_araya_macram.ui.navigation.LouArayaNavHost
 import com.example.lou_araya_macram.ui.theme.Lou_Araya_MacraméTheme
 
 class MainActivity : ComponentActivity() {
@@ -18,30 +14,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            Lou_Araya_MacraméTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+            val container = (application as LouArayaApplication).container
+            CompositionLocalProvider(LocalAppContainer provides container) {
+                Lou_Araya_MacraméTheme {
+                    LouArayaNavHost()
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    Lou_Araya_MacraméTheme {
-        Greeting("Android")
     }
 }
