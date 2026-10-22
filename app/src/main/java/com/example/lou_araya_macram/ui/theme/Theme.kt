@@ -1,6 +1,5 @@
 package com.example.lou_araya_macram.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -11,33 +10,45 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val LightColorScheme = lightColorScheme(
+    primary = TerracottaPrimary,
+    onPrimary = TerracottaOnPrimary,
+    primaryContainer = TerracottaContainer,
+    onPrimaryContainer = TerracottaOnContainer,
+    secondary = SandSecondary,
+    onSecondary = SandOnSecondary,
+    secondaryContainer = SandContainer,
+    onSecondaryContainer = SandOnContainer,
+    tertiary = SageTertiary,
+    onTertiary = SageOnTertiary,
+    tertiaryContainer = SageContainer,
+    onTertiaryContainer = SageOnContainer,
+    background = CreamBackground,
+    onBackground = OnCreamBackground,
+    surface = CreamSurface,
+    onSurface = OnCreamSurface,
+    surfaceVariant = SurfaceVariantWarm,
+    onSurfaceVariant = OnSurfaceVariantWarm,
+    outline = OutlineWarm
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+private val DarkColorScheme = darkColorScheme(
+    primary = TerracottaPrimaryDark,
+    onPrimary = TerracottaOnContainer,
+    primaryContainer = TerracottaContainerDark,
+    onPrimaryContainer = TerracottaPrimaryDark,
+    secondary = SandSecondary,
+    onSecondary = SandOnSecondary,
+    background = DarkBackground,
+    onBackground = OnDarkSurface,
+    surface = DarkSurface,
+    onSurface = OnDarkSurface
 )
 
 @Composable
 fun Lou_Araya_MacraméTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false, // Use our artisanal colors by default
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -45,7 +56,6 @@ fun Lou_Araya_MacraméTheme(
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
