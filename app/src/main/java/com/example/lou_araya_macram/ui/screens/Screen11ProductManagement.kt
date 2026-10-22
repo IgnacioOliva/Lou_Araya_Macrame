@@ -1,6 +1,5 @@
 package com.example.lou_araya_macram.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,8 +38,7 @@ fun Screen11ProductManagement(
     var selectedCategoryFilter by remember { mutableStateOf<ProductCategory?>(null) }
     var showAddEditDialog by remember { mutableStateOf(false) }
     var editingProduct by remember { mutableStateOf<Product?>(null) }
-    var snackbarHostState = remember { SnackbarHostState() }
-    var coroutineScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     // Filtered list
     val filteredProducts = productList.filter { product ->
@@ -239,7 +237,7 @@ fun ProductAdminCard(
     onEdit: () -> Unit,
     onToggleStatus: () -> Unit
 ) {
-    val clpFormat = remember { NumberFormat.getCurrencyInstance(Locale("es", "CL")) }
+    val clpFormat = remember { NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CL")) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),

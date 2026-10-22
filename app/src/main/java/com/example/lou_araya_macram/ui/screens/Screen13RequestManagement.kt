@@ -37,7 +37,7 @@ fun Screen13RequestManagement(
 
     // Filters by active role
     val roleFilteredRequests = if (activeRole == UserRole.CLIENTE) {
-        requestList.filter { it.clientAlias.contains(activeClientAlias, ignoreCase = true) || true } // Shows relevant requests
+        requestList.filter { it.clientAlias.contains(activeClientAlias, ignoreCase = true) }
     } else {
         requestList
     }
@@ -185,7 +185,7 @@ fun RequestCard(
     onViewDetail: () -> Unit,
     onManageRequest: () -> Unit
 ) {
-    val clpFormat = remember { NumberFormat.getCurrencyInstance(Locale("es", "CL")) }
+    val clpFormat = remember { NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CL")) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -277,7 +277,7 @@ fun RequestDetailDialog(
     request: CustomRequest,
     onDismiss: () -> Unit
 ) {
-    val clpFormat = remember { NumberFormat.getCurrencyInstance(Locale("es", "CL")) }
+    val clpFormat = remember { NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CL")) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
