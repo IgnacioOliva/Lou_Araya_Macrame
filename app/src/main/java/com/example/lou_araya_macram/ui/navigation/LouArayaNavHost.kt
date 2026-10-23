@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.lou_araya_macram.ui.LouArayaApp
 import com.example.lou_araya_macram.ui.catalog.CatalogScreen
 import com.example.lou_araya_macram.ui.detail.ProductDetailScreen
 import com.example.lou_araya_macram.ui.detail.ProductEditScreen
@@ -53,6 +54,9 @@ fun LouArayaNavHost(navController: NavHostController = rememberNavController()) 
                 },
                 onNavigate = navigateTab,
             )
+        }
+        composable(Routes.MANAGEMENT) {
+            LouArayaApp()
         }
         composable(
             route = Routes.DETAIL,

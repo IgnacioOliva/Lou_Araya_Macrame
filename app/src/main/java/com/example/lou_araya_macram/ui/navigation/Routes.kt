@@ -8,6 +8,7 @@ object Routes {
     const val EDIT = "product/{productId}/edit"
     const val QUOTE = "quote"
     const val QUOTE_FOR_PRODUCT = "quote/{productId}"
+    const val MANAGEMENT = "management"
 
     fun detail(productId: String) = "product/$productId"
 

@@ -1,57 +1,68 @@
 package com.example.lou_araya_macram.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 
-private val LightColors = lightColorScheme(
-    primary = Terracotta,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFF3D7CC),
-    onPrimaryContainer = Color(0xFF3E1A12),
-    secondary = Olive,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDCE4D2),
-    onSecondaryContainer = Color(0xFF1C2614),
-    tertiary = Clay,
-    background = Cream,
-    onBackground = Ink,
-    surface = Color(0xFFFFFBF6),
-    onSurface = Ink,
-    surfaceVariant = Sand,
-    onSurfaceVariant = Color(0xFF56493E),
-    outline = Color(0xFF8A7768),
+private val LightColorScheme = lightColorScheme(
+    primary = TerracottaPrimary,
+    onPrimary = TerracottaOnPrimary,
+    primaryContainer = TerracottaContainer,
+    onPrimaryContainer = TerracottaOnContainer,
+    secondary = SandSecondary,
+    onSecondary = SandOnSecondary,
+    secondaryContainer = SandContainer,
+    onSecondaryContainer = SandOnContainer,
+    tertiary = SageTertiary,
+    onTertiary = SageOnTertiary,
+    tertiaryContainer = SageContainer,
+    onTertiaryContainer = SageOnContainer,
+    background = CreamBackground,
+    onBackground = OnCreamBackground,
+    surface = CreamSurface,
+    onSurface = OnCreamSurface,
+    surfaceVariant = SurfaceVariantWarm,
+    onSurfaceVariant = OnSurfaceVariantWarm,
+    outline = OutlineWarm
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFE7B5A4),
-    onPrimary = Color(0xFF4A241A),
-    primaryContainer = Color(0xFF6E3B2E),
-    onPrimaryContainer = Color(0xFFFFDAD2),
-    secondary = Color(0xFFC5D0B6),
-    onSecondary = Color(0xFF2A3420),
-    secondaryContainer = Color(0xFF3E4A32),
-    onSecondaryContainer = Color(0xFFE1EAD6),
-    tertiary = Clay,
-    background = Color(0xFF1C1712),
-    onBackground = Color(0xFFF4EADF),
-    surface = Color(0xFF2A231C),
-    onSurface = Color(0xFFF4EADF),
-    surfaceVariant = Color(0xFF4A3F35),
-    onSurfaceVariant = Color(0xFFE4D3C4),
+private val DarkColorScheme = darkColorScheme(
+    primary = TerracottaPrimaryDark,
+    onPrimary = TerracottaOnContainer,
+    primaryContainer = TerracottaContainerDark,
+    onPrimaryContainer = TerracottaPrimaryDark,
+    secondary = SandSecondary,
+    onSecondary = SandOnSecondary,
+    background = DarkBackground,
+    onBackground = OnDarkSurface,
+    surface = DarkSurface,
+    onSurface = OnDarkSurface
 )
 
 @Composable
 fun Lou_Araya_MacraméTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
+    dynamicColor: Boolean = false, // Use our artisanal colors by default
+    content: @Composable () -> Unit
 ) {
+    val colorScheme = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            val context = LocalContext.current
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
+    }
+
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = colorScheme,
         typography = Typography,
-        content = content,
+        content = content
     )
 }
