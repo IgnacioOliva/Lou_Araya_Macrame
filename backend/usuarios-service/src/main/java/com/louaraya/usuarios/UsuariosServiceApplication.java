@@ -1,0 +1,13 @@
+package com.louaraya.usuarios;
+
+import java.io.File;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class UsuariosServiceApplication {
+    public static void main(String[] args) {
+        new File("data").mkdirs();
+        SpringApplication.run(UsuariosServiceApplication.class, args);
+    }
+}

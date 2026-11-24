@@ -1,0 +1,81 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+              - OPTIONS
+            allowedHeaders: "*"
+      routes:
+        - id: catalogo-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/productos/**
+        - id: catalogo-service-api
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/productos/**
+          filters:
+            - StripPrefix=1
+
+        - id: solicitudes-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/solicitudes/**
+        - id: solicitudes-service-api
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/solicitudes/**
+          filters:
+            - StripPrefix=1
+
+        - id: usuarios-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/usuarios/**
+        - id: usuarios-service-api
+          uri: http://localhost:8083
+          predicates:
+            - Path=/api/usuarios/**
+          filters:
+            - StripPrefix=1
+
+        - id: comunicaciones-campanas
+          uri: http://localhost:8084
+          predicates:
+            - Path=/campanas/**
+        - id: comunicaciones-campanas-api
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/campanas/**
+          filters:
+            - StripPrefix=1
+
+        - id: comunicaciones-notificaciones
+          uri: http://localhost:8084
+          predicates:
+            - Path=/notificaciones/**
+        - id: comunicaciones-notificaciones-api
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/notificaciones/**
+          filters:
+            - StripPrefix=1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
