@@ -68,7 +68,7 @@ fun Screen11ProductManagement(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             LouArayaHeader(
-                title = "11. Gestión de Productos",
+                title = "Gestión de Productos",
                 subtitle = "Catálogo de piezas textiles y stock",
                 activeRole = activeRole,
             )

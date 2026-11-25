@@ -59,7 +59,7 @@ fun Screen14Notifications(
         modifier = modifier.fillMaxSize(),
         topBar = {
             LouArayaHeader(
-                title = "14. Notificaciones Push",
+                title = "Notificaciones Push",
                 subtitle = "Alertas de campañas, solicitudes y eventos",
                 activeRole = activeRole,
             )

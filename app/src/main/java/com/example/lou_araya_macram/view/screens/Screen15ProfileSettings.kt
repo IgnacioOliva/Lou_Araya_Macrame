@@ -37,7 +37,7 @@ fun Screen15ProfileSettings(
         modifier = modifier.fillMaxSize(),
         topBar = {
             LouArayaHeader(
-                title = "15. Perfil y Configuración",
+                title = "Perfil y Configuración",
                 subtitle = "Datos personales, permisos y sesión",
                 activeRole = activeRole,
             )

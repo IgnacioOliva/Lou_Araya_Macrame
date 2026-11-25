@@ -43,7 +43,7 @@ fun Screen13RequestManagement(
         modifier = modifier.fillMaxSize(),
         topBar = {
             LouArayaHeader(
-                title = "13. Historial y Gestión de Solicitudes",
+                title = "Historial y Gestión de Solicitudes",
                 subtitle = if (activeRole == UserRole.ADMINISTRADOR)
                     "Atención y cotización de proyectos" else "Mis solicitudes de personalización",
                 activeRole = activeRole,

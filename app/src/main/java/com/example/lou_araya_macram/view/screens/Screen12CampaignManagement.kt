@@ -43,7 +43,7 @@ fun Screen12CampaignManagement(
         modifier = modifier.fillMaxSize(),
         topBar = {
             LouArayaHeader(
-                title = "12. Gestión de Colecciones y Campañas",
+                title = "Gestión de Colecciones y Campañas",
                 subtitle = "Campañas temáticas y notificaciones push",
                 activeRole = activeRole,
             )
