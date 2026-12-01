@@ -60,4 +60,12 @@ class UsuarioControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.name").value("María Paz"));
     }
+
+    @Test
+    void exponeDocumentacionOpenApi() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.info.title").value("Lou Araya Macramé - Usuarios Service"))
+            .andExpect(jsonPath("$.paths['/usuarios/login']").exists());
+    }
 }

@@ -10,6 +10,15 @@ Backend multi-módulo en **Spring Boot 3.4** y **Java 21** con base de datos **S
 - `usuarios-service` (`:8083`, `backend/data/usuarios.db`): `POST /usuarios/registro`, `POST /usuarios/login`, `GET /usuarios/{email}`, `PUT /usuarios/{id}`. Siembra `admin@louaraya.cl` / `Admin1234`.
 - `comunicaciones-service` (`:8084`, `backend/data/comunicaciones.db`): CRUD `/campanas` y `/notificaciones`. Siembra campañas y avisos iniciales.
 
+## Documentación Swagger / OpenAPI
+
+Cada microservicio expone su interfaz interactiva Swagger UI y su especificación OpenAPI:
+
+- `catalogo-service`: `http://localhost:8081/swagger-ui.html` (`http://localhost:8081/v3/api-docs`)
+- `solicitudes-service`: `http://localhost:8082/swagger-ui.html` (`http://localhost:8082/v3/api-docs`)
+- `usuarios-service`: `http://localhost:8083/swagger-ui.html` (`http://localhost:8083/v3/api-docs`)
+- `comunicaciones-service`: `http://localhost:8084/swagger-ui.html` (`http://localhost:8084/v3/api-docs`)
+
 ## Cómo iniciar todos los microservicios
 
 Desde PowerShell en la raíz del proyecto:

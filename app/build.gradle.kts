@@ -38,6 +38,10 @@ android {
     }
 
     buildTypes {
+        debug{
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
+        }
         release {
             signingConfig = signingConfigs.getByName("release")
             optimization {

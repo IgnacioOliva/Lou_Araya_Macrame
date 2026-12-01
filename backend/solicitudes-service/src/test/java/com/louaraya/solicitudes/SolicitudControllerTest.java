@@ -74,4 +74,12 @@ class SolicitudControllerTest {
         mockMvc.perform(delete("/solicitudes/LAM-COT-001"))
             .andExpect(status().isNoContent());
     }
+
+    @Test
+    void exponeDocumentacionOpenApi() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.info.title").value("Lou Araya Macramé - Solicitudes Service"))
+            .andExpect(jsonPath("$.paths['/solicitudes']").exists());
+    }
 }

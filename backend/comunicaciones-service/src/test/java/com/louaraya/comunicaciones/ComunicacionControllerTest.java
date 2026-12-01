@@ -62,4 +62,13 @@ class ComunicacionControllerTest {
             .andExpect(jsonPath("$.id").value("NOT-TEST"))
             .andExpect(jsonPath("$.isRead").value(false));
     }
+
+    @Test
+    void exponeDocumentacionOpenApi() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.info.title").value("Lou Araya Macramé - Comunicaciones Service"))
+            .andExpect(jsonPath("$.paths['/campanas']").exists())
+            .andExpect(jsonPath("$.paths['/notificaciones']").exists());
+    }
 }
