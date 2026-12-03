@@ -1,5 +1,6 @@
 package com.louaraya.usuarios.service;
 
+import com.louaraya.usuarios.kafka.UsuarioEventProducer;
 import com.louaraya.usuarios.model.AuthDtos.ActualizarPerfilRequest;
 import com.louaraya.usuarios.model.AuthDtos.LoginRequest;
 import com.louaraya.usuarios.model.AuthDtos.RegistroRequest;
@@ -19,9 +20,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class UsuarioService {
 
     private final UsuarioRepository repository;
+    private final UsuarioEventProducer eventProducer;
 
-    public UsuarioService(UsuarioRepository repository) {
+    public UsuarioService(UsuarioRepository repository, UsuarioEventProducer eventProducer) {
         this.repository = repository;
+        this.eventProducer = eventProducer;
     }
 
     @PostConstruct
@@ -53,6 +56,7 @@ public class UsuarioService {
             request.address() != null ? request.address().trim() : "",
             "CLIENT"
         ));
+        eventProducer.publicarRegistro(guardado);
         return UsuarioDto.from(guardado);
     }
 

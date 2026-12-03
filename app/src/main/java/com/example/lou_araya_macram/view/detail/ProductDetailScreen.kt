@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.lou_araya_macram.data.repository.IndicadorRepository
 import com.example.lou_araya_macram.model.Availability
 import com.example.lou_araya_macram.model.Product
 import com.example.lou_araya_macram.model.UserRole
@@ -103,6 +104,21 @@ fun ProductDetailScreen(
                     CircularProgressIndicator()
                 }
             }
+            state.errorMessage != null && product == null -> {
+                Column(
+                    modifier = Modifier.padding(innerPadding).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = state.errorMessage.orEmpty(),
+                        color = Color(0xFFC62828),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Button(onClick = viewModel::refrescar) {
+                        Text("Reintentar")
+                    }
+                }
+            }
             product == null -> {
                 Text(
                     text = "Este diseño ya no está en el catálogo.",
@@ -114,6 +130,7 @@ fun ProductDetailScreen(
                 DetailContent(
                     product = product,
                     isClient = state.role == UserRole.CLIENTE,
+                    valorDolarClp = state.valorDolarClp,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
@@ -129,6 +146,7 @@ fun ProductDetailScreen(
 private fun DetailContent(
     product: Product,
     isClient: Boolean,
+    valorDolarClp: Double? = null,
     modifier: Modifier = Modifier,
 ) {
     val pagerState = rememberPagerState(pageCount = { 2 })
@@ -186,6 +204,13 @@ private fun DetailContent(
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.primary,
         )
+        valorDolarClp?.let { dolar ->
+            Text(
+                text = "Referencia internacional: ~ ${IndicadorRepository.formatearUsd(product.priceClp, dolar)} (1 USD = ${formatClp(dolar.toInt())} · mindicador.cl)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text("Precio referencial", style = MaterialTheme.typography.bodySmall)
         Surface(
             color = if (product.availability == Availability.A_PEDIDO) {

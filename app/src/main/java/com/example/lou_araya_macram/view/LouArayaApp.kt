@@ -52,7 +52,27 @@ fun LouArayaApp(
     val productList = domainProducts.map { it.toManagementProduct() }
     val requestList by solicitudesVm.solicitudes.collectAsStateWithLifecycle()
     val activeUserProfile by perfilVm.profile.collectAsStateWithLifecycle()
+    val productError by productosVm.errorMessage.collectAsStateWithLifecycle()
+    val requestError by solicitudesVm.errorMessage.collectAsStateWithLifecycle()
+    val profileError by perfilVm.errorMessage.collectAsStateWithLifecycle()
     var currentScreen by remember { mutableStateOf(initialScreen) }
+
+    val activeError = when (currentScreen) {
+        LouArayaScreen.PRODUCT_MANAGEMENT -> productError
+        LouArayaScreen.CAMPAIGN_MANAGEMENT -> campanasVm.errorMessage
+        LouArayaScreen.REQUEST_MANAGEMENT -> requestError
+        LouArayaScreen.NOTIFICATIONS -> avisosVm.errorMessage
+        LouArayaScreen.PROFILE_SETTINGS -> profileError
+    }
+    val retryCurrent: () -> Unit = {
+        when (currentScreen) {
+            LouArayaScreen.PRODUCT_MANAGEMENT -> productosVm.refrescar()
+            LouArayaScreen.CAMPAIGN_MANAGEMENT -> campanasVm.refrescar()
+            LouArayaScreen.REQUEST_MANAGEMENT -> solicitudesVm.refrescar()
+            LouArayaScreen.NOTIFICATIONS -> avisosVm.refrescar()
+            LouArayaScreen.PROFILE_SETTINGS -> perfilVm.refrescar()
+        }
+    }
 
     val activeRole = if (sessionRole == SessionRole.ADMINISTRADOR) {
         UserRole.ADMINISTRADOR
@@ -93,12 +113,36 @@ fun LouArayaApp(
                 }
             }
         ) { innerPadding ->
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                when (currentScreen) {
+                activeError?.let { error ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = retryCurrent) {
+                                Text("Reintentar")
+                            }
+                        }
+                    }
+                }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    when (currentScreen) {
                     LouArayaScreen.PRODUCT_MANAGEMENT -> {
                         Screen11ProductManagement(
                             productList = productList,
@@ -154,6 +198,7 @@ fun LouArayaApp(
                             }
                         )
                     }
+                }
                 }
             }
         }

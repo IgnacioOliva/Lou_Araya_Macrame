@@ -98,6 +98,18 @@ data class NotificacionDto(
     val relatedEntityId: String? = null,
 )
 
+data class EventoMapaDto(
+    val id: Int,
+    val nombre: String,
+    val tipo: String,
+    val fecha: String,
+    val lugar: String,
+    val etiquetas: List<String> = emptyList(),
+    val latitud: Double,
+    val longitud: Double,
+    val imagenUrl: String = "",
+)
+
 fun Product.toProductoDto(): ProductoDto = ProductoDto(
     id = id,
     name = name,

@@ -17,18 +17,21 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +43,7 @@ import com.example.lou_araya_macram.view.LocalAppContainer
 import com.example.lou_araya_macram.viewmodel.CatalogViewModel
 import com.example.lou_araya_macram.view.components.LouBottomBar
 import com.example.lou_araya_macram.view.components.ProductCard
+import com.example.lou_araya_macram.view.components.formatClp
 import com.example.lou_araya_macram.view.navigation.Routes
 
 @Composable
@@ -79,6 +83,7 @@ fun CatalogScreen(
                 CatalogHeader(
                     query = state.query,
                     category = state.category,
+                    valorDolarClp = state.valorDolarClp,
                     onQueryChange = viewModel::onQueryChange,
                     onCategory = viewModel::selectCategory,
                 )
@@ -93,6 +98,25 @@ fun CatalogScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             CircularProgressIndicator()
+                        }
+                    }
+                }
+                state.errorMessage != null -> {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = state.errorMessage.orEmpty(),
+                                color = Color(0xFFC62828),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Button(onClick = viewModel::refrescar) {
+                                Text("Reintentar")
+                            }
                         }
                     }
                 }
@@ -114,6 +138,7 @@ fun CatalogScreen(
                             onOpen = { onOpenProduct(product.id) },
                             onToggleFavorite = { viewModel.toggleFavorite(product.id) },
                             onEdit = { onEditProduct(product.id) },
+                            valorDolarClp = state.valorDolarClp,
                         )
                     }
                 }
@@ -126,6 +151,7 @@ fun CatalogScreen(
 private fun CatalogHeader(
     query: String,
     category: ProductCategory?,
+    valorDolarClp: Double?,
     onQueryChange: (String) -> Unit,
     onCategory: (ProductCategory?) -> Unit,
 ) {
@@ -135,6 +161,19 @@ private fun CatalogHeader(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        valorDolarClp?.let { dolar ->
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = MaterialTheme.shapes.small,
+            ) {
+                Text(
+                    text = "Tipo de cambio hoy (mindicador.cl): 1 USD = ${formatClp(dolar.toInt())}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+        }
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,

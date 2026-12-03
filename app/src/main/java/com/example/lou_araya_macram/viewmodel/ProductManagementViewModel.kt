@@ -26,6 +26,21 @@ class ProductManagementViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _error.asStateFlow()
 
+    init {
+        refrescar()
+    }
+
+    fun refrescar() {
+        viewModelScope.launch {
+            _error.value = null
+            try {
+                repository.refrescarProductos()
+            } catch (e: Exception) {
+                _error.value = "No se pudo cargar el catálogo del backend: ${e.message ?: "sin conexión"}"
+            }
+        }
+    }
+
     fun guardar(saved: GestionProduct) {
         viewModelScope.launch {
             val existing = productos.value.find { it.id == saved.id }

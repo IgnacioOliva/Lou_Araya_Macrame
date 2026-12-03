@@ -86,6 +86,25 @@ fun FavoritesScreen(
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
+            state.errorMessage != null -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = state.errorMessage.orEmpty(),
+                        color = Color(0xFFC62828),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Button(onClick = viewModel::refrescar) {
+                        Text("Reintentar")
+                    }
+                }
+            }
             state.products.isEmpty() -> {
                 Column(
                     modifier = Modifier
@@ -114,7 +133,7 @@ fun FavoritesScreen(
                 ) {
                     item {
                         Text(
-                            text = "Estos favoritos quedan guardados en el perfil de este dispositivo, aunque no haya conexión.",
+                            text = "Tus favoritos se sincronizan directamente con el backend de Lou Araya Macramé.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

@@ -23,37 +23,54 @@ class ProfileViewModel(
     private val _profile = MutableStateFlow(perfilInicial())
     val profile: StateFlow<UserProfile> = _profile.asStateFlow()
 
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
     init {
+        refrescar()
+    }
+
+    fun refrescar() {
         viewModelScope.launch {
-            usuarioRepository.obtenerPorEmail(session.userEmail)?.let { user ->
-                _profile.value = _profile.value.copy(
-                    id = "USR-DB-${user.id}",
-                    name = user.name,
-                    email = user.email,
-                    phone = user.phone,
-                )
+            _errorMessage.value = null
+            try {
+                usuarioRepository.obtenerPorEmail(session.userEmail)?.let { user ->
+                    _profile.value = _profile.value.copy(
+                        id = "USR-DB-${user.id}",
+                        name = user.name,
+                        email = user.email,
+                        phone = user.phone,
+                    )
+                }
+            } catch (e: Exception) {
+                _errorMessage.value = "No se pudo cargar el perfil desde el servidor: ${e.message ?: "sin conexión"}"
             }
         }
     }
 
     fun save(updated: UserProfile) {
         val previous = _profile.value
-        _profile.value = updated
         val dbId = updated.id.removePrefix("USR-DB-").toLongOrNull()
-        if (!updated.id.startsWith("USR-DB-") || dbId == null) return
+        if (!updated.id.startsWith("USR-DB-") || dbId == null) {
+            _profile.value = updated
+            return
+        }
         viewModelScope.launch {
-            val finalEmail = usuarioRepository.actualizarPerfil(
-                localId = dbId,
-                previousEmail = previous.email,
-                name = updated.name,
-                email = updated.email,
-                phone = updated.phone,
-            )
-            if (finalEmail != updated.email.trim().lowercase()) {
-                _profile.value = _profile.value.copy(email = finalEmail)
+            _errorMessage.value = null
+            try {
+                val finalEmail = usuarioRepository.actualizarPerfil(
+                    remoteId = dbId,
+                    previousEmail = previous.email,
+                    name = updated.name,
+                    email = updated.email,
+                    phone = updated.phone,
+                )
+                _profile.value = updated.copy(email = finalEmail)
+                session.userName = updated.name.trim()
+                session.userEmail = finalEmail
+            } catch (e: Exception) {
+                _errorMessage.value = "No se pudo actualizar el perfil en el servidor: ${e.message ?: "sin conexión"}"
             }
-            session.userName = updated.name.trim()
-            session.userEmail = finalEmail
         }
     }
 

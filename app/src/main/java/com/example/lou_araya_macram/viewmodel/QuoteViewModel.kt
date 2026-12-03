@@ -60,7 +60,9 @@ class QuoteViewModel(
                 _uiState.update { it.copy(loading = false, isClient = false) }
                 return@launch
             }
-            val product = requestedProductId?.let { repository.getProduct(it) }
+            val product = requestedProductId?.let { id ->
+                runCatching { repository.getProduct(id) }.getOrNull()
+            }
             val eventType = when (product?.category) {
                 ProductCategory.MATRIMONIOS -> "Matrimonio"
                 ProductCategory.FESTIVALES -> "Festival"

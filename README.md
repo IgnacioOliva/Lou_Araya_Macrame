@@ -1,371 +1,236 @@
-# ApiRest: consumiendo una API REST con Retrofit
+# Lou Araya Macramé — App Móvil y Microservicios
 
-> **api-test:** copia del proyecto `api` dedicada a enseñar **pruebas en dispositivos móviles**. Ver
-> la sección [Pruebas](#pruebas).
+> **Evaluación Parcial 4 — Desarrollo de Aplicaciones Móviles (`DSY1105`)**  
+> Aplicación móvil nativa en **Kotlin + Jetpack Compose** (arquitectura **MVVM**), integrada en tiempo real con una arquitectura propia de **4 microservicios Spring Boot + API Gateway + Apache Kafka**, consumo de **API externa (`mindicador.cl`) vía Retrofit**, pruebas unitarias JVM con cobertura **≥ 80%** y generación de **APK firmado digitalmente (`.jks`)**.
 
-Proyecto de referencia de la **Guía 14 – Consumiendo una API REST** de la asignatura
-*Desarrollo de Aplicaciones Móviles*. La app descarga 100 publicaciones (*posts*) desde
-la API pública [JSONPlaceholder](https://jsonplaceholder.typicode.com/) y las muestra en una
-lista hecha con Jetpack Compose, siguiendo la arquitectura **MVVM**.
+---
 
-**Qué hace la app**
+## 1. Nombre del proyecto y contexto
 
-- Muestra un indicador de carga, y luego la lista de posts.
-- Si no hay Internet, muestra el error en rojo y un botón **Reintentar**, sin cerrarse.
-- Al girar la pantalla conserva la lista sin volver a descargarla.
-- Desafío de la Parte 6: cada tarjeta tiene los botones **Ver**, **Editar** y **Eliminar**, y el
-  botón flotante **+** crea un post.
+**Lou Araya Macramé** es una plataforma móvil para la gestión y comercialización de piezas artesanales de macramé hechas a mano (tapices, cortinas, arcos de boda, lámparas, colgantes y diseños a medida), que conecta a clientes finales con el taller y el equipo administrador.
 
-## Tecnología usada
+La aplicación depende al **100% del backend** (datos, autenticación, favoritos, eventos del mapa e imágenes de piezas y banners servidos desde `catalogo-service` a través del API Gateway): si el backend no está activo, la aplicación muestra estados de error de conexión claros con opción de **Reintentar** en lugar de mostrar datos de respaldo locales.
 
-| Tecnología | Versión | Para qué sirve |
-|---|---|---|
-| Android Gradle Plugin | 8.13.2 | Compila la app |
-| Gradle | 8.13 | Herramienta de construcción |
-| Kotlin | 2.2.20 | Lenguaje |
-| Jetpack Compose (BOM) | 2025.08.00 | Interfaz declarativa con Material 3 |
-| Retrofit | 2.11.0 | Cliente HTTP: convierte una interfaz Kotlin en llamadas a la API |
-| Gson (`converter-gson`) | 2.11.0 | Convierte JSON en objetos Kotlin y viceversa |
-| Corrutinas | 1.10.2 | Hacen la petición sin bloquear la pantalla |
-| Lifecycle ViewModel | 2.9.2 | Guarda el estado y sobrevive a la rotación |
-| Kotest (assertions) | 5.9.1 | Verificaciones legibles en las pruebas: `shouldBe` |
-| MockK | 1.14.5 | Simula dependencias en las pruebas unitarias |
-| kotlinx-coroutines-test | 1.10.2 | Controla las corrutinas en las pruebas: `runTest` |
-| Compose UI Test | (BOM) | Pruebas de interfaz en el emulador |
+---
 
-Sistema operativo: `minSdk = 26` (**Android 8.0 Oreo**), `compileSdk` y `targetSdk = 36`.
+## 2. Integrantes
 
-> Si Android Studio sugiere actualizar el Android Gradle Plugin, responde que no: estas versiones
-> están probadas en conjunto y cambiar una sola puede romper la compatibilidad.
+- **Alexander Misetich**
+- **Leonardo Bravo**
+- **Ignacio Oliva**
 
-## Diferencias con la guía
+---
 
-Quien desarrolle la guía debe tener presente lo siguiente:
+## 3. Funcionalidades y arquitectura
 
-| Tema | La guía | Este proyecto | Motivo |
-|---|---|---|---|
-| Versión mínima | `minSdk = 24` (Android 7.0) | `minSdk = 26` (Android 8.0) | El proyecto se pidió para Oreo. Es la única línea distinta en `app/build.gradle.kts`. |
-| Parte 6 (desafío) | Se deja como investigación | Ya está resuelta | Todo lo agregado está marcado con `Parte 6` o `DESAFÍO` en los comentarios. |
-| Íconos y `colors.xml` | Los genera la plantilla | Se crearon a mano | El proyecto no partió de la plantilla. Usa íconos adaptativos, disponibles desde Oreo. |
-| Gradle | Se descarga de Internet | Viene incluido en el proyecto | No hay que descargarlo al abrir la app en otro PC. Ver la sección "Gradle incluido en el proyecto". |
+### 3.1 Funcionalidades de la aplicación móvil
 
-Para obtener el código tal como aparece en la Parte 4 de la guía, ignora lo marcado como `Parte 6`.
-Los archivos que cambian son `ApiService.kt`, `PostRepository.kt`, `PostUiState.kt`,
-`PostViewModel.kt` y `PostScreen.kt`.
-
-## Cómo ejecutarla
-
-1. Abre la carpeta `api-test` en Android Studio (Narwhal 3 Feature Drop 2025.1.3 o superior).
-2. Espera a que termine la sincronización de Gradle. En un PC nuevo, la primera vez descarga las
-   librerías, por lo que necesita Internet. Gradle no se descarga: viene incluido.
-3. Elige un emulador o teléfono con Android 8.0 o superior y presiona **Run ▶**.
-
-También puedes instalarla desde la terminal:
-
-```bash
-gradlew.bat installDebug
-```
-
-## Pruebas
-
-El proyecto tiene dos tipos de pruebas, en carpetas distintas de `app/src`:
-
-| Tipo | Carpeta | Dónde corre | Librerías |
-|---|---|---|---|
-| Unitarias | `test/` | En el PC (JVM), sin emulador | JUnit4, Kotest (verificaciones), MockK (simulaciones), kotlinx-coroutines-test |
-| Instrumentadas | `androidTest/` | En un emulador o teléfono | JUnit4, Compose UI Test |
-
-### Archivos de prueba
-
-| Archivo | Qué verifica |
+| Perfil | Funcionalidades implementadas |
 |---|---|
-| `test/.../repository/PostRepositoryTest.kt` | Que el repositorio entregue los posts de una `ApiService` simulada, pida el id correcto y propague los errores de red. |
-| `test/.../viewmodel/PostViewModelTest.kt` | Que el ViewModel cargue los posts de un repositorio simulado, que `isLoading` sea `true` mientras descarga y que guarde un mensaje si ocurre un error. |
-| `androidTest/.../ui/screens/PostScreenTest.kt` | Que la pantalla muestre el indicador de carga, los textos de un post y el botón **Reintentar** si hay error. |
+| **Cliente** | Bienvenida y autenticación (Login / Registro contra `usuarios-service`), edición de perfil de usuario, pantalla de inicio con piezas destacadas, catálogo filtrable por categoría y búsqueda, visualización de precios en **CLP** y precio referencial en **USD** en tiempo real (`mindicador.cl`), detalle de producto, favoritos persistidos en el backend, solicitud de cotización personalizada con validación de formulario y listado de solicitudes propias, escáner QR con CameraX + ML Kit para resolver productos vía `/productos/qr/{code}`, mapa interactivo (OpenStreetMap / `osmdroid`) con ferias y showrooms obtenidos desde `/eventos`, campañas y notificaciones. |
+| **Administrador** | Acceso con cuenta administradora (`admin@louaraya.cl` / `Admin1234`), gestión CRUD completa de productos del catálogo (crear, editar, activar/desactivar, eliminar), gestión de solicitudes de cotización con cambio de estado (`Pendiente`, `En diseño`, `Aprobada`, `Rechazada`, `Completada`), creación y gestión de campañas promocionales y panel de notificaciones (incluyendo avisos generados automáticamente vía **Apache Kafka**). |
 
-Todas usan datos simulados: ninguna se conecta a JSONPlaceholder ni a `api-server`.
+### 3.2 Arquitectura del sistema
 
-### Cómo ejecutarlas
+```mermaid
+flowchart TB
+    subgraph androidApp [App Android - Kotlin + Jetpack Compose + MVVM]
+        Views[Pantallas Compose]
+        VMs[ViewModels StateFlow]
+        Repos[Repositorios Retrofit]
+        ExtApi[MindicadorApiService Retrofit]
+        Views --> VMs
+        VMs --> Repos
+        VMs --> ExtApi
+    end
 
-En Android Studio: clic derecho sobre la carpeta `test` o `androidTest` (o sobre un archivo) y
-**Run Tests**. Las instrumentadas necesitan un emulador encendido.
+    ExtApi -->|"GET /api/dolar"| Mindicador["mindicador.cl (API Externa)"]
+    Repos -->|"HTTP :8080 (adb reverse)"| Gateway["api-gateway :8080"]
 
-Desde la terminal:
+    subgraph backendCluster [Backend Spring Boot 3.4 + SQLite + Apache Kafka]
+        Gateway -->|"/productos/** /imagenes/** /eventos/** /favoritos/**"| Catalogo["catalogo-service :8081"]
+        Gateway -->|"/solicitudes/**"| Solicitudes["solicitudes-service :8082"]
+        Gateway -->|"/usuarios/**"| Usuarios["usuarios-service :8083"]
+        Gateway -->|"/campanas/** /notificaciones/**"| Comunicaciones["comunicaciones-service :8084"]
 
-```bash
-gradlew.bat testDebugUnitTest
+        Kafka["Apache Kafka KRaft :9092"]
+        Catalogo -->|"Publica catalogo.eventos"| Kafka
+        Solicitudes -->|"Publica solicitudes.eventos"| Kafka
+        Usuarios -->|"Publica usuarios.eventos"| Kafka
+        Kafka -->|"Consume y persiste notificaciones"| Comunicaciones
+    end
 ```
 
-```bash
-gradlew.bat connectedDebugAndroidTest
-```
+### 3.3 Tecnologías principales
 
-Los resultados se ven como página web en `app/build/reports/tests/testDebugUnitTest/index.html` y
-`app/build/reports/androidTests/connected/debug/index.html`.
+- **Frontend Android:** Kotlin, Jetpack Compose (Material 3), Navigation Compose, ViewModel + StateFlow, Coroutines, Retrofit 2 + Gson, OkHttp, CameraX + ML Kit Barcode Scanning, OSMDroid, JUnit 4, MockK, Kotest, `kotlinx-coroutines-test`, JaCoCo `0.8.13`.
+- **Backend Microservicios:** Java 21, Spring Boot `3.4.5`, Spring Cloud Gateway, Spring Data JPA + SQLite (base de datos independiente por servicio), Spring Kafka (`spring-kafka`), Apache Kafka (modo KRaft sin Zookeeper), Springdoc OpenAPI / Swagger UI.
 
-> `connectedDebugAndroidTest` corre en **todos** los dispositivos conectados y, al terminar,
-> desinstala la app. Para usar solo el emulador, define antes la variable `ANDROID_SERIAL`, por
-> ejemplo con `set ANDROID_SERIAL=emulator-5554`.
+---
 
-### Cambios al código original para poder probarlo
+## 4. Endpoints utilizados
 
-Solo tres cambios, marcados con `PRUEBAS` en los comentarios:
+### 4.1 API externa (Retrofit — `IE 3.1.4`)
 
-1. **`PostViewModel`** recibe el repositorio por su constructor:
-   `class PostViewModel(private val repository: PostRepository = PostRepository())`.
-2. **`PostRepository`** recibe la API por su constructor:
-   `class PostRepository(private val api: ApiService = RetrofitInstance.api)`.
-3. **`PostScreen`** agrega `Modifier.testTag(TAG_CARGANDO)` al indicador de carga, que no tiene texto
-   por el cual buscarlo.
+Integrada de forma independiente mediante `MindicadorApiService` + `IndicadorRepository` (sin interferir con los microservicios propios) y visible en `CatalogScreen`, `ProductCard` y `ProductDetailScreen`:
 
-Antes, cada clase creaba su propia dependencia y una prueba no podía reemplazarla. Recibirla por el
-constructor se llama **inyección de dependencias**. Gracias al valor por defecto, la app funciona
-exactamente igual: `viewModel()` sigue creando el ViewModel sin argumentos.
-
-### Conceptos clave
-
-- **Mock (MockK):** objeto falso que imita una dependencia. Con `coEvery { ... } returns ...` se
-  programa lo que responde una función `suspend`, y `coVerify { ... }` comprueba que se llamó.
-- **Verificaciones (Kotest):** `resultado shouldBe esperado` se lee casi como una frase. Si no se
-  cumple, la prueba falla y muestra ambos valores.
-- **Corrutinas en pruebas:** `viewModelScope` usa `Dispatchers.Main`, que no existe en el PC. Por eso
-  `Dispatchers.setMain(StandardTestDispatcher())` lo reemplaza, y `runTest` controla el tiempo:
-  `runCurrent()` avanza sin terminar las esperas, y `advanceUntilIdle()` termina todo lo pendiente.
-  Un `delay(1_000)` no espera un segundo real.
-- **Compose UI Test:** `createComposeRule()` dibuja la pantalla en el emulador. `onNodeWithText` y
-  `onNodeWithTag` buscan elementos, y `assertIsDisplayed()` verifica que se vean.
-- **API falsa a mano:** en `PostScreenTest`, `ApiFalsa` implementa `ApiService`. En el emulador es
-  más simple que usar MockK, que requiere una librería extra para Android.
-- **Estructura Preparar, Actuar, Verificar:** cada prueba prepara la respuesta simulada, ejecuta lo
-  que se prueba y luego verifica el resultado.
-
-## Gradle incluido en el proyecto
-
-- `gradle/wrapper/gradle-8.13-bin.zip`: la distribución de Gradle (131 MB).
-- `gradle/dists/`: Gradle ya descomprimido (146 MB). Si falta, se regenera solo desde el zip.
-
-`gradle-wrapper.properties` apunta al zip con una ruta relativa y usa `distributionBase=PROJECT`.
-Las librerías (Compose, Retrofit, etc.) sí se descargan la primera vez en cada PC.
-
-> **GitHub:** rechaza archivos de más de 100 MB, por lo que el `git push` de la Parte 3 de la guía
-> fallará con este zip. `gradle/dists/` ya está en `.gitignore`. Para subir el proyecto, usa
-> [Git LFS](https://git-lfs.com/) para el zip, o vuelve a la URL de descarga de la sección 5.5 de la
-> guía y excluye el zip.
-
-## Conectar un dispositivo Android por USB a un backend local
-
-El comprimido del laboratorio incluye `api-server`, un servidor de prueba de ejemplo hecho en Flask
-sobre el puerto 3000, con los mismos endpoints y donde los cambios son reales. **Este procedimiento
-aplica exactamente igual a una API desarrollada en Spring Boot, conforme a los requerimientos de la
-asignatura de Desarrollo de Aplicaciones Móviles.** Solo cambian el puerto y la ruta:
-
-| | Flask (`api-server`) | Spring Boot |
+| Método | URL completa | Uso en la app |
 |---|---|---|
-| Puerto habitual | 3000 | 8080 |
-| `adb reverse` | `adb reverse tcp:3000 tcp:3000` | `adb reverse tcp:8080 tcp:8080` |
-| `BASE_URL` | `http://localhost:3000/api/posts/` | `http://localhost:8080/api/` (si el controlador publica `/api/posts`) |
+| `GET` | `https://mindicador.cl/api/dolar` | Obtiene el tipo de cambio vigente del dólar en CLP para mostrar la insignia **Dólar hoy** y calcular el precio referencial en **USD** de cada pieza de macramé. |
 
-La API debe responder las rutas y el JSON que espera `ApiService`. `BASE_URL` está en
-`RetrofitInstance.kt` y **siempre debe terminar en `/`**. El proyecto apunta actualmente a
-`http://localhost:3000/api/posts/`; para volver a JSONPlaceholder, usa la línea comentada en ese
-archivo.
+### 4.2 Microservicios propios (a través de `api-gateway` en `http://localhost:8080`)
 
-**Preparar el dispositivo**
+| Microservicio (puerto) | Método | Endpoint | Descripción |
+|---|---|---|---|
+| **catalogo-service** (`:8081`) | `GET` | `/productos` | Lista el catálogo completo de productos (con filtro opcional `?soloActivos=true`). |
+| | `GET` | `/productos/{id}` | Obtiene el detalle de un producto por ID. |
+| | `GET` | `/productos/qr/{code}` | Resuelve un producto a partir del código QR escaneado. |
+| | `POST` | `/productos` | Crea un nuevo producto y publica evento en Kafka (`catalogo.eventos`). |
+| | `PUT` | `/productos/{id}` | Actualiza un producto y publica evento en Kafka (`catalogo.eventos`). |
+| | `DELETE` | `/productos/{id}` | Elimina un producto del catálogo. |
+| | `GET` | `/imagenes/{archivo}` | Sirve las imágenes estáticas (`.png`) de productos, banners y eventos. |
+| | `GET` / `POST` | `/eventos` | Lista o crea ferias, exposiciones y showrooms para el mapa interactivo. |
+| | `GET` / `POST` / `DELETE` | `/favoritos/{profileId}` y `/favoritos/{profileId}/{productId}` | Gestiona los favoritos persistidos por usuario. |
+| **solicitudes-service** (`:8082`) | `GET` | `/solicitudes` | Lista cotizaciones (opcional `?profileId=...`). |
+| | `POST` | `/solicitudes` | Registra una cotización y publica evento en Kafka (`solicitudes.eventos`). |
+| | `PUT` | `/solicitudes/{id}` | Actualiza el estado de una solicitud y publica evento en Kafka (`solicitudes.eventos`). |
+| | `DELETE` | `/solicitudes/{id}` | Elimina una solicitud de cotización. |
+| **usuarios-service** (`:8083`) | `POST` | `/usuarios/registro` | Registra un nuevo cliente y publica evento en Kafka (`usuarios.eventos`). |
+| | `POST` | `/usuarios/login` | Autentica credenciales de cliente o administrador. |
+| | `GET` | `/usuarios/{email}` | Obtiene el perfil del usuario por correo. |
+| | `PUT` | `/usuarios/{id}` | Actualiza datos de perfil del usuario. |
+| **comunicaciones-service** (`:8084`) | `GET` / `POST` / `PUT` / `DELETE` | `/campanas`, `/campanas/{id}` | CRUD de campañas promocionales. |
+| | `GET` / `POST` / `PATCH` / `DELETE` | `/notificaciones`, `/notificaciones/{id}/leida`, `/notificaciones/{id}` | Consulta, creación, marcado de lectura y eliminación de notificaciones (alimentado también por eventos Kafka). |
 
-1. En **Ajustes > Acerca del teléfono**, toca 7 veces **Número de compilación**. La ruta exacta varía
-   según la marca.
-2. En **Opciones de desarrollador**, activa **Depuración USB**.
-3. Conecta el cable (debe permitir datos, no solo carga) y acepta la autorización en el teléfono.
-4. Comprueba la conexión. El dispositivo debe aparecer con el estado `device`:
+### 4.3 Comunicación asíncrona con Apache Kafka
 
-```bash
-adb devices
+| Topic | Productor | Consumidor | Efecto de negocio |
+|---|---|---|---|
+| `catalogo.eventos` | `catalogo-service` (`ProductoEventProducer`) | `comunicaciones-service` (`EventosKafkaConsumer`) | Genera notificación automática al crear o actualizar una pieza del catálogo. |
+| `solicitudes.eventos` | `solicitudes-service` (`SolicitudEventProducer`) | `comunicaciones-service` (`EventosKafkaConsumer`) | Notifica al administrador ante nuevas cotizaciones y al cliente cuando cambia el estado de su solicitud. |
+| `usuarios.eventos` | `usuarios-service` (`UsuarioEventProducer`) | `comunicaciones-service` (`EventosKafkaConsumer`) | Genera notificación automática de bienvenida al registrarse un nuevo usuario. |
+
+### 4.4 Documentación interactiva Swagger / OpenAPI
+
+- **Catálogo:** `http://localhost:8081/swagger-ui.html`
+- **Solicitudes:** `http://localhost:8082/swagger-ui.html`
+- **Usuarios:** `http://localhost:8083/swagger-ui.html`
+- **Comunicaciones:** `http://localhost:8084/swagger-ui.html`
+
+---
+
+## 5. Pasos para ejecutar el proyecto
+
+### 5.1 Requisitos previos
+
+- **JDK 21** instalado (para Spring Boot y Kafka) y **Android Studio** (con Android SDK y `adb`).
+- Emulador Android (`minSdk = 26`, Android 8.0+) o dispositivo físico conectado por USB con **Depuración USB** habilitada.
+- (Opcional) **Docker Desktop** o **Apache Kafka** en modo KRaft extraído en `backend/kafka` para ejecutar el broker en `localhost:9092`.
+
+### 5.2 Levantar Apache Kafka y los 5 módulos del Backend
+
+**Opción A — Script automatizado en PowerShell (recomendado en Windows):**
+
+El script detecta automáticamente Kafka (en `backend/kafka` en modo KRaft local o mediante `backend/docker-compose.yml` si Docker está disponible), inicia los 4 microservicios + el API Gateway y configura `adb reverse`:
+
+```powershell
+.\backend\iniciar-microservicios.ps1 -ConfigurarAdbReverse
 ```
 
-**Opción A: `adb reverse` (recomendada)**
+> Si en un equipo puntual deseas levantar los microservicios sin iniciar el broker externo de Kafka, agrega `-SinKafka`.
 
-Dentro del teléfono, `localhost` es el propio teléfono, no tu PC. `adb reverse` redirige por el cable
-un puerto del teléfono hacia el mismo puerto del PC:
+**Opción B — Levantar Apache Kafka manualmente con Docker (laboratorio):**
 
-```bash
-adb reverse tcp:3000 tcp:3000
+```powershell
+cd backend
+docker compose up -d
 ```
+
+**Exponer el API Gateway (`:8080`) al emulador o teléfono por USB:**
+
+```powershell
+adb reverse tcp:8080 tcp:8080
+```
+
+Puedes verificar que el Gateway responde abriendo `http://localhost:8080/productos` o `http://localhost:8080/eventos`.
+
+### 5.3 Ejecutar la aplicación Android
+
+1. Abre la carpeta raíz `Lou_Araya_Macrame` en **Android Studio**.
+2. Espera a que finalice **Gradle Sync**.
+3. Asegúrate de tener corriendo el backend y `adb reverse tcp:8080 tcp:8080`.
+4. Selecciona el emulador o dispositivo físico y presiona **Run ▶** (o ejecuta `.\gradlew.bat installDebug`).
+5. **Credenciales de administrador precargadas:** `admin@louaraya.cl` / `Admin1234` (o crea una cuenta cliente desde **Registrarse**).
+
+### 5.4 Ejecutar pruebas unitarias y reporte de cobertura (≥ 80%)
+
+**Desde Android Studio:**
+- Clic derecho sobre `app/src/test/java/com/example/lou_araya_macram` → **Run 'Tests in ...' with Coverage**.
+
+**Desde terminal (Android — JUnit4 + MockK + Kotest + JaCoCo):**
+
+```powershell
+.\gradlew.bat testDebugUnitTest jacocoTestReport --console=plain
+```
+
+Resultados verificados en esta entrega:
+- **Pruebas unitarias Android:** **58 pruebas en 26 suites — 0 fallos, 0 errores**.
+- **Cobertura JaCoCo sobre la lógica del proyecto** (`viewmodel`, `data/repository`, `data/remote`, `data/session`, `model`, `util`, `mappers`):
+  - **Líneas (LINE):** **95,32%** (`1.648 / 1.729`)
+  - **Instrucciones (INSTRUCTION):** **88,12%** (`11.435 / 12.977`)
+  - **Métodos (METHOD):** **86,56%** (`554 / 640`)
+  - **Clases (CLASS):** **99,23%** (`129 / 130`)
+- Reporte HTML interactivo: `app/build/reports/jacoco/jacocoTestReport/html/index.html`
+
+**Desde terminal (Backend — Spring Boot + `@EmbeddedKafka`):**
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.12.1"
+cd backend
+& "$env:USERPROFILE\.gradle\wrapper\dists\gradle-9.6.0-bin\42k10rwplmzkhuboz9kdazi7s\gradle-9.6.0\bin\gradle.bat" test --console=plain
+```
+
+Resultados verificados en el backend:
+- **11 pruebas de integración en 5 módulos** (`api-gateway`, `catalogo-service`, `solicitudes-service`, `usuarios-service`, `comunicaciones-service`, incluyendo publicación y consumo real con `@EmbeddedKafka`) — **0 fallos, 0 errores**.
+
+---
+
+## 6. Evidencia del APK firmado y configuración `.jks` (`IE 3.3.1` y `IE 3.3.2`)
+
+### 6.1 Configuración de firma en `app/build.gradle.kts`
+
+El proyecto carga las credenciales del almacén de llaves desde `keystore.properties` (archivo local excluido de Git por seguridad, junto con el binario `.jks` en `keystore/lou-araya-release.jks`) y firma automáticamente la variante `release`:
 
 ```kotlin
-private const val BASE_URL = "http://localhost:3000/api/posts/"
-```
-
-No requiere Wi-Fi ni cambios en el manifest. Hay que repetir el comando cada vez que se reconecte el
-cable o se reinicie el dispositivo.
-
-**Opción B: IP local del PC**
-
-Aquí el tráfico viaja **por Wi-Fi, no por el cable**. La depuración USB solo sirve para instalar y
-depurar la app, y el teléfono y el PC deben estar en la misma red.
-
-1. Averigua la IP del PC con `ipconfig` (por ejemplo, `192.168.1.50`).
-2. Usa esa IP en la URL base: `http://192.168.1.50:3000/api/posts/`.
-3. Android bloquea HTTP sin cifrar hacia otros equipos. Para permitirlo durante el desarrollo, esta
-   app ya incluye este atributo en `<application>`, dentro de `AndroidManifest.xml`. Quítalo antes de
-   publicar una app real:
-
-   ```xml
-   android:usesCleartextTraffic="true"
-   ```
-
-4. Permite el puerto en el Firewall de Windows. El backend debe escuchar en todas las interfaces:
-   `api-server` ya usa `0.0.0.0`, y Spring Boot lo hace por defecto.
-
-**Comprobar:** abre `http://localhost:3000/posts` en el navegador del teléfono (o la IP del PC, en la
-opción B). Si ves el JSON, el teléfono ya llega al backend. El README de `api-server` incluye una
-tabla con los errores más comunes.
-
-## Arquitectura MVVM
-
-Cada capa tiene una sola responsabilidad y solo conversa con la capa vecina. La pantalla nunca
-llama directamente a la API.
-
-```
-PostScreen  --pide-->  PostViewModel  --pide-->  PostRepository  --GET /posts-->  API REST
-PostScreen  <--StateFlow(PostUiState)--  PostViewModel  <--List<Post>--  PostRepository
-```
-
-```
-app/src/main/java/com/example/apirest/
-├── MainActivity.kt                Punto de entrada: tema y pantalla
-├── data/
-│   ├── model/Post.kt              Forma de un post (igual que el JSON)
-│   └── remote/
-│       ├── ApiService.kt          Endpoints HTTP
-│       └── RetrofitInstance.kt    Cliente Retrofit único (singleton)
-├── repository/PostRepository.kt   Punto único de acceso a los datos
-├── viewmodel/
-│   ├── PostUiState.kt             Lo que la pantalla debe mostrar
-│   └── PostViewModel.kt           Guarda el estado y pide los datos
-└── ui/
-    ├── screens/PostScreen.kt      Dibuja carga, error o lista
-    └── theme/                     Colores, tipografía y tema
-```
-
-## Aspectos relevantes del código
-
-### 1. Permiso de Internet
-
-Sin esta línea en `AndroidManifest.xml`, Android bloquea toda conexión y la app muestra un error:
-
-```xml
-<uses-permission android:name="android.permission.INTERNET" />
-```
-
-### 2. El modelo debe coincidir con el JSON
-
-Gson asocia cada clave del JSON con la propiedad del mismo nombre. Si un nombre no coincide, ese
-campo queda vacío, sin aviso.
-
-```kotlin
-data class Post(val userId: Int, val id: Int, val title: String, val body: String)
-```
-
-### 3. La interfaz de Retrofit
-
-No se escribe código HTTP. Retrofit lee las anotaciones y genera la implementación. `suspend`
-indica que la función se ejecuta dentro de una corrutina.
-
-```kotlin
-@GET("posts")
-suspend fun getPosts(): List<Post>
-```
-
-### 4. El cliente es un singleton
-
-Un `object` existe una sola vez en la app, y `by lazy` lo crea recién en el primer uso.
-La URL base **debe terminar en `/`**: si no, Retrofit lanza una excepción al iniciar.
-
-```kotlin
-private const val BASE_URL = "https://jsonplaceholder.typicode.com/"
-```
-
-### 5. El estado baja y los eventos suben
-
-- El ViewModel publica un `StateFlow<PostUiState>`. La versión modificable (`_uiState`) es privada,
-  de modo que solo el ViewModel puede cambiar el estado.
-- La pantalla lo observa con `collectAsState()` y se vuelve a dibujar cuando cambia.
-- La pantalla solo pregunta tres cosas: ¿está cargando?, ¿hubo error? o ¿ya tengo los posts?
-
-### 6. Los errores no cierran la app
-
-La llamada va dentro de `try/catch`. Si falla, se guarda un mensaje en el estado:
-
-```kotlin
-try {
-    val posts = repository.getPosts()
-    _uiState.value = PostUiState(posts = posts)
-} catch (e: Exception) {
-    _uiState.value = PostUiState(errorMessage = buildError(e))
+signingConfigs {
+    create("release") {
+        if (keystorePropertiesFile.exists()) {
+            storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+            storePassword = keystoreProperties.getProperty("storePassword")
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+        }
+    }
 }
 ```
 
-### 7. La rotación no repite la descarga
+### 6.2 Generación y verificación del APK firmado
 
-Al girar la pantalla, Android recrea la actividad, pero `viewModel()` entrega el mismo ViewModel.
-La descarga se inicia en su bloque `init`, que se ejecuta una sola vez.
+```powershell
+# Compilar y firmar el APK de release
+.\gradlew.bat assembleRelease --console=plain
 
-### 8. `innerPadding` en el Scaffold
+# Verificar firma criptográfica v2/v3 con apksigner
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\<version>\apksigner.bat" verify --verbose --print-certs app\build\outputs\apk\release\app-release.apk
+```
 
-`enableEdgeToEdge()` dibuja la app bajo las barras del sistema. Aplicar el `innerPadding` del
-`Scaffold` evita que el contenido quede tapado.
+- **APK generado:** `app/build/outputs/apk/release/app-release.apk`
+- **Almacén de llaves (`.jks`):** `keystore/lou-araya-release.jks` (alias `louaraya`)
+- **Configuración:** `app/build.gradle.kts` + `keystore.properties`
 
-## Parte 6: otros métodos HTTP
+### 6.3 Capturas de evidencia (APK firmado, `.jks` y Trello)
 
-| Botón | Método | Endpoint | Función en `ApiService` |
-|---|---|---|---|
-| Ver | GET | `/posts/{id}` | `getPost(@Path("id") id: Int)` |
-| + | POST | `/posts` | `createPost(@Body post: Post)` |
-| Editar | PUT | `/posts/{id}` | `updatePost(@Path("id") id: Int, @Body post: Post)` |
-| Eliminar | DELETE | `/posts/{id}` | `deletePost(@Path("id") id: Int)` |
-
-El resultado de cada acción aparece en un mensaje inferior (Snackbar).
-
-**JSONPlaceholder simula las escrituras:** responde como si guardara los cambios, pero no conserva
-nada. Por eso:
-
-- La app actualiza su lista local con cada respuesta. Si la cierras y la abres, vuelven los 100
-  posts originales.
-- **POST siempre responde `id = 101`.** Como `LazyColumn` falla si dos filas tienen la misma clave,
-  el ViewModel asigna localmente el siguiente id libre (#101, #102...).
-- **Los posts creados no existen en el servidor.** En ellos, **Ver** responde HTTP 404 y **Editar**
-  responde HTTP 500. No es un error de la app: es el comportamiento esperado de esta API, y la app
-  lo informa con un mensaje.
-- **`DELETE` usa `Response<Unit>`** porque la respuesta no trae datos: solo interesa el código HTTP.
-
-## Cómo verificar que funciona
-
-1. **Lista:** al abrir la app aparece el indicador de carga y luego las tarjetas "#1 - sunt aut
-   facere...".
-2. **Errores:** activa el modo avión, cierra la app y ábrela. Debe aparecer el error en rojo y
-   **Reintentar**. Desactiva el modo avión, espera unos segundos y presiona **Reintentar**.
-3. **Rotación:** elimina un post y gira la pantalla. El post sigue eliminado, lo que demuestra que
-   no se volvió a descargar la lista.
-4. **Desafío:** prueba **+**, **Ver**, **Editar** y **Eliminar**, y lee el mensaje inferior.
-
-## Problemas frecuentes
-
-| Síntoma | Causa probable | Solución |
-|---|---|---|
-| "Unable to resolve host" en pantalla | El emulador no tiene Internet | Desactiva el modo avión o reinicia el emulador (Cold Boot) |
-| "Failed to find target android-36" | Falta el SDK de API 36 | Instálalo en **Tools > SDK Manager** |
-| Error de versión de Java al sincronizar | Gradle usa un JDK antiguo | En **Settings > Build, Execution, Deployment > Build Tools > Gradle**, elige `jbr-21` en Gradle JDK |
-| "Expected BEGIN_ARRAY but was..." | El endpoint o el modelo no coinciden con el JSON | Verifica `@GET("posts")` y la URL base con `/` final |
-| Unresolved reference en `com.example.apirest...` | El paquete del proyecto es otro | Revisa `namespace` y `applicationId`, y la primera línea de cada archivo `.kt` |
-
-## GitHub y Trello (Parte 3 de la guía)
-
-La parte colaborativa la realiza cada pareja. El nombre `ApiRest_GrupoX` en `settings.gradle.kts`
-debe cambiarse por el número del grupo.
-
-## Referencias
-
-- [Retrofit](https://square.github.io/retrofit/)
-- [Configurar Jetpack Compose](https://developer.android.com/develop/ui/compose/setup)
-- [Corrutinas en Kotlin](https://kotlinlang.org/docs/coroutines-overview.html)
-- [JSONPlaceholder](https://jsonplaceholder.typicode.com/)
+> Espacios listos para adjuntar las capturas finales del equipo en el repositorio / informe:
+> - **Captura APK firmado y verificación `apksigner` / `.jks`:** `docs/evidencias/apk-firmado-jks.png`
+> - **Captura tablero Trello con planificación distribuida:** `docs/evidencias/trello-planificacion.png`
+> - **Captura reporte de cobertura JaCoCo (95,32% líneas / 88,12% instrucciones):** `docs/evidencias/jacoco-cobertura.png`

@@ -181,6 +181,17 @@ fun RegisterScreen(
                 colors = authFieldColors()
             )
 
+            viewModel.errorMessage?.let { mensaje ->
+                Text(
+                    text = mensaje,
+                    color = Color(0xFFC62828),
+                    fontSize = 13.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                )
+            }
+
             Spacer(modifier = Modifier.height(20.dp))
 
             Button(
@@ -218,17 +229,12 @@ fun RegisterScreen(
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, heightDp = 900)
 @Composable
 private fun RegisterScreenPreview() {
-    val dao = object : com.example.lou_araya_macram.data.local.UserDao {
-        override suspend fun insertUser(user: com.example.lou_araya_macram.data.local.UserEntity) = 0L
-        override suspend fun updateProfile(id: Long, name: String, email: String, phone: String) = Unit
-        override suspend fun getUserByEmail(email: String) = null
-    }
     com.example.lou_araya_macram.view.theme.Lou_Araya_MacraméTheme {
         RegisterScreen(
             onNavigateBack = {},
             onNavigateToLogin = {},
             onRegisterSuccess = {},
-            viewModel = RegisterViewModel(com.example.lou_araya_macram.data.repository.UsuarioRepository(dao)),
+            viewModel = RegisterViewModel(com.example.lou_araya_macram.data.repository.UsuarioRepository()),
         )
     }
 }

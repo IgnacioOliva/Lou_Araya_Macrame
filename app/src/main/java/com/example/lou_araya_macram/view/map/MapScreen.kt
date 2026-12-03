@@ -76,14 +76,19 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.lou_araya_macram.R
 import com.example.lou_araya_macram.model.UserRole
+import com.example.lou_araya_macram.view.LocalAppContainer
 import com.example.lou_araya_macram.view.components.LouBottomBar
+import com.example.lou_araya_macram.view.components.RemoteImage
 import com.example.lou_araya_macram.view.navigation.Routes
 import com.example.lou_araya_macram.view.theme.CreamBackground
 import com.example.lou_araya_macram.view.theme.TerracottaPrimary
 import com.example.lou_araya_macram.view.theme.TextDark
 import com.example.lou_araya_macram.view.theme.TextMedium
+import com.example.lou_araya_macram.viewmodel.MapViewModel
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.GeoPoint
@@ -128,18 +133,12 @@ fun MapScreen(
     if (androidx.compose.ui.platform.LocalInspectionMode.current) {
         Column(Modifier.padding(16.dp)) {
             Text("Mapa de ferias y showrooms", fontWeight = FontWeight.Bold, color = TextDark)
-            Image(
-                painter = painterResource(com.example.lou_araya_macram.R.drawable.feria_artesanal),
-                contentDescription = "Feria artesanal",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
-                    .padding(top = 12.dp),
-                contentScale = ContentScale.Crop,
-            )
         }
         return
     }
+    val container = LocalAppContainer.current
+    val mapViewModel: MapViewModel = viewModel(factory = MapViewModel.factory(container))
+    val mapState by mapViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -175,12 +174,12 @@ fun MapScreen(
         mapView.overlays.add(0, MapEventsOverlay(receptor))
     }
 
-    // Cada vez que cambia el filtro, se redibujan los marcadores
-    LaunchedEffect(filtro) {
+    // Cada vez que cambia el filtro o los eventos remotos, se redibujan los marcadores
+    LaunchedEffect(filtro, mapState.eventos) {
         marcadores.forEach { mapView.overlays.remove(it) }
         marcadores.clear()
 
-        val visibles = eventosDemo.filter { filtro == null || it.tipo == filtro }
+        val visibles = mapState.eventos.filter { filtro == null || it.tipo == filtro }
         visibles.forEach { evento ->
             val marcador = Marker(mapView).apply {
                 position = GeoPoint(evento.latitud, evento.longitud)
@@ -318,6 +317,34 @@ fun MapScreen(
                         ChipFiltro(tipo.plural, filtro == tipo) { filtro = tipo }
                     }
                 }
+
+                mapState.errorMessage?.let { error ->
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = error,
+                                color = Color(0xFFC62828),
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Button(
+                                onClick = { mapViewModel.refrescar() },
+                                colors = ButtonDefaults.buttonColors(containerColor = TerracottaPrimary),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            ) {
+                                Text("Reintentar", fontSize = 11.sp, color = Color.White)
+                            }
+                        }
+                    }
+                }
             }
 
             // Botón de ubicación + tarjeta del evento (abajo)
@@ -373,8 +400,8 @@ private fun TarjetaEvento(evento: EventoMapa, onCerrar: () -> Unit) {
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
         Row(modifier = Modifier.padding(12.dp)) {
-            Image(
-                painter = painterResource(evento.imagen),
+            RemoteImage(
+                path = evento.imagenUrl,
                 contentDescription = evento.nombre,
                 modifier = Modifier
                     .width(96.dp)

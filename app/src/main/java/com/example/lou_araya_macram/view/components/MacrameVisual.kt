@@ -74,6 +74,20 @@ fun ProductArtwork(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
+    val isRemote = imagePath.startsWith("http://") ||
+        imagePath.startsWith("https://") ||
+        imagePath.startsWith("/imagenes/") ||
+        imagePath.startsWith("imagenes/")
+    if (isRemote) {
+        RemoteImage(
+            path = imagePath,
+            contentDescription = contentDescription,
+            modifier = modifier,
+            contentScale = ContentScale.Crop,
+            placeholderColor = background.copy(alpha = 0.25f),
+        )
+        return
+    }
     val bitmap = remember(imagePath) {
         imagePath.takeIf { it.isNotBlank() }?.let { path ->
             runCatching { BitmapFactory.decodeFile(path) }.getOrNull()

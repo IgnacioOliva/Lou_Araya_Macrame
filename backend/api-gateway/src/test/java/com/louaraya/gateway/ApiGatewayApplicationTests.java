@@ -18,6 +18,9 @@ class ApiGatewayApplicationTests {
         var ids = routeLocator.getRoutes().map(r -> r.getId()).collectList().block();
         assertThat(ids).contains(
             "catalogo-service",
+            "catalogo-imagenes",
+            "catalogo-eventos",
+            "catalogo-favoritos",
             "solicitudes-service",
             "usuarios-service",
             "comunicaciones-campanas",

@@ -1,133 +1,135 @@
 package com.example.lou_araya_macram.data.repository
 
-import com.example.lou_araya_macram.data.local.AppDatabase
-import com.example.lou_araya_macram.data.local.FavoriteEntity
-import com.example.lou_araya_macram.data.local.QrScanEntity
-import com.example.lou_araya_macram.data.local.SampleCatalog
-import com.example.lou_araya_macram.data.local.toDomain
+import com.example.lou_araya_macram.data.local.QuoteEntity
 import com.example.lou_araya_macram.data.local.toEntity
 import com.example.lou_araya_macram.data.local.toQuoteEntity
 import com.example.lou_araya_macram.data.remote.ApiService
+import com.example.lou_araya_macram.data.remote.EventoMapaDto
 import com.example.lou_araya_macram.data.remote.RetrofitInstance
-import com.example.lou_araya_macram.data.remote.toProductoDto
 import com.example.lou_araya_macram.data.remote.toProduct
+import com.example.lou_araya_macram.data.remote.toProductoDto
 import com.example.lou_araya_macram.data.remote.toQuoteEntity as solicitudAEntidad
 import com.example.lou_araya_macram.data.remote.toSolicitudDto
-import com.example.lou_araya_macram.model.gestion.CustomRequest
 import com.example.lou_araya_macram.model.CodigoQrNoRelacionadoException
 import com.example.lou_araya_macram.model.Product
 import com.example.lou_araya_macram.model.ProductCategory
 import com.example.lou_araya_macram.model.ProductQr
 import com.example.lou_araya_macram.model.QuoteDraft
 import com.example.lou_araya_macram.model.ScanOutcome
+import com.example.lou_araya_macram.model.gestion.CustomRequest
 import java.util.Locale
 import java.util.UUID
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.update
+import retrofit2.HttpException
 
+/**
+ * Repositorio 100% conectado al backend (API Gateway + microservicios).
+ * No utiliza semillas locales ni respaldo en SQLite local: si el backend se desconecta,
+ * las operaciones fallan y la interfaz informa el error de conexión.
+ */
 class CatalogRepository(
-    database: AppDatabase,
-    private val apiLocal: ApiService,
-    private val apiRemota: ApiService,
+    private val apiLocal: ApiService = RetrofitInstance.apiLocal,
+    private val apiRemota: ApiService = RetrofitInstance.apiRemota,
     private val usarLocal: () -> Boolean = { RetrofitInstance.usarLocal },
 ) {
     private val api: ApiService
         get() = if (usarLocal()) apiLocal else apiRemota
 
-    private val productDao = database.productDao()
-    private val favoriteDao = database.favoriteDao()
-    private val qrScanDao = database.qrScanDao()
-    private val quoteDao = database.quoteDao()
-    private val seedMutex = Mutex()
-    private var seeded = false
+    private val productosState = MutableStateFlow<List<Product>>(emptyList())
+    private val favoritosState = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+    private val solicitudesState = MutableStateFlow<List<QuoteEntity>>(emptyList())
 
-    private val productoRepository = ProductoRepository(
-        api = api,
-        local = object : AlmacenLocal {
-            override suspend fun guardarProductos(productos: List<com.example.lou_araya_macram.data.remote.ProductoDto>) {
-                productDao.insertAll(productos.map { it.toProduct().toEntity() })
-            }
+    fun observeProducts(): Flow<List<Product>> = productosState
 
-            override suspend fun guardarSolicitudes(solicitudes: List<com.example.lou_araya_macram.data.remote.SolicitudDto>) {
-                solicitudes.forEach { dto ->
-                    val existente = quoteDao.getById(dto.id)
-                    val entity = dto.solicitudAEntidad(existente?.createdAt ?: System.currentTimeMillis())
-                    if (existente == null) quoteDao.insert(entity) else quoteDao.update(entity)
-                }
-            }
-        },
-    )
+    fun observeProduct(id: String): Flow<Product?> =
+        productosState.map { list -> list.firstOrNull { it.id == id } }
 
-    fun observeProducts(): Flow<List<Product>> = flow {
-        ensureSeeded()
-        emitAll(productDao.observeAll().map { products -> products.map { it.toDomain() } })
-    }.flowOn(Dispatchers.IO)
+    fun observeFavoriteIds(profileId: String): Flow<Set<String>> =
+        favoritosState.map { mapa -> mapa[profileId.lowercase()].orEmpty() }
 
-    fun observeProduct(id: String): Flow<Product?> = flow {
-        ensureSeeded()
-        emitAll(productDao.observeById(id).map { product -> product?.toDomain() })
-    }.flowOn(Dispatchers.IO)
+    fun observeIsFavorite(profileId: String, productId: String): Flow<Boolean> =
+        observeFavoriteIds(profileId).map { ids -> productId in ids }
 
-    fun observeFavoriteIds(profileId: String): Flow<Set<String>> {
-        return favoriteDao.observeIds(profileId).map { it.toSet() }
-    }
-
-    fun observeIsFavorite(profileId: String, productId: String): Flow<Boolean> {
-        return favoriteDao.observeIsFavorite(profileId, productId)
-    }
-
-    fun observeFavorites(profileId: String): Flow<List<Product>> = flow {
-        ensureSeeded()
-        emitAll(favoriteDao.observeFavorites(profileId).map { products -> products.map { it.toDomain() } })
-    }.flowOn(Dispatchers.IO)
+    fun observeFavorites(profileId: String): Flow<List<Product>> =
+        combine(productosState, observeFavoriteIds(profileId)) { products, favIds ->
+            products.filter { it.id in favIds }
+        }
 
     suspend fun getProduct(id: String): Product? {
-        ensureSeeded()
-        return productDao.getById(id)?.toDomain()
+        return try {
+            val product = api.getProducto(id).toProduct()
+            upsertLocalInMemory(product)
+            product
+        } catch (http: HttpException) {
+            if (http.code() == 404) null else throw http
+        }
     }
 
-    suspend fun updateProduct(product: Product): Result<Unit> {
-        productDao.update(product.toEntity())
-        return runCatching { api.updateProducto(product.id, product.toProductoDto()) }.map { }
+    suspend fun refrescarProductos(): List<Product> {
+        return try {
+            val remotos = api.getProductos().map { it.toProduct() }
+            productosState.value = remotos
+            remotos
+        } catch (e: Exception) {
+            productosState.value = emptyList()
+            throw e
+        }
     }
 
-    suspend fun addProduct(product: Product): Result<Unit> {
-        ensureSeeded()
-        productDao.insert(product.toEntity())
-        return runCatching { api.createProducto(product.toProductoDto()) }.map { }
+    suspend fun addProduct(product: Product): Result<Unit> = runCatching {
+        val creado = api.createProducto(product.toProductoDto()).toProduct()
+        upsertLocalInMemory(creado)
     }
 
-    suspend fun refrescarProductos() {
-        ensureSeeded()
-        productoRepository.refrescarProductos()
+    suspend fun updateProduct(product: Product): Result<Unit> = runCatching {
+        val actualizado = api.updateProducto(product.id, product.toProductoDto()).toProduct()
+        upsertLocalInMemory(actualizado)
     }
 
-    suspend fun refrescarSolicitudes() {
-        productoRepository.refrescarSolicitudes()
+    suspend fun deleteProduct(id: String): Result<Unit> = runCatching {
+        val response = api.deleteProducto(id)
+        if (!response.isSuccessful) error("Error HTTP ${response.code()} al eliminar producto")
+        productosState.update { list -> list.filterNot { it.id == id } }
+    }
+
+    suspend fun refrescarFavoritos(profileId: String): Set<String> {
+        val key = profileId.lowercase()
+        return try {
+            val ids = api.getFavoritos(profileId).toSet()
+            favoritosState.update { it + (key to ids) }
+            ids
+        } catch (e: Exception) {
+            favoritosState.update { it + (key to emptySet()) }
+            throw e
+        }
     }
 
     suspend fun addFavorite(profileId: String, productId: String) {
-        favoriteDao.insert(
-            FavoriteEntity(
-                profileId = profileId,
-                productId = productId,
-                savedAt = System.currentTimeMillis(),
-            ),
-        )
+        api.addFavorito(profileId, productId)
+        val key = profileId.lowercase()
+        favoritosState.update { mapa ->
+            val current = mapa[key].orEmpty()
+            mapa + (key to (current + productId))
+        }
     }
 
     suspend fun removeFavorite(profileId: String, productId: String) {
-        favoriteDao.delete(profileId, productId)
+        api.removeFavorito(profileId, productId)
+        val key = profileId.lowercase()
+        favoritosState.update { mapa ->
+            val current = mapa[key].orEmpty()
+            mapa + (key to (current - productId))
+        }
     }
 
     suspend fun toggleFavorite(profileId: String, productId: String) {
-        if (productId in favoriteDao.findIds(profileId)) {
+        val key = profileId.lowercase()
+        val actuales = favoritosState.value[key].orEmpty()
+        if (productId in actuales) {
             removeFavorite(profileId, productId)
         } else {
             addFavorite(profileId, productId)
@@ -135,100 +137,106 @@ class CatalogRepository(
     }
 
     suspend fun resolveCode(profileId: String, rawCode: String): ScanOutcome {
-        ensureSeeded()
         val payload = try {
             ProductQr.parse(rawCode)
         } catch (error: CodigoQrNoRelacionadoException) {
-            recordScan(profileId, rawCode.trim().take(180), null, false)
-            return ScanOutcome.NotRelated(error.message ?: "Este código no corresponde a un producto de Lou Araya Macramé.")
+            return ScanOutcome.NotRelated(
+                error.message ?: "Este código no corresponde a un producto de Lou Araya Macramé.",
+            )
         }
         if (payload.tipo == "coleccion") {
             val category = ProductCategory.entries.firstOrNull {
                 it.name.equals(payload.categoria, ignoreCase = true) ||
                     it.qrCode.equals(payload.codigo, ignoreCase = true)
             }
-            recordScan(profileId, payload.codigo.ifBlank { payload.categoria }, null, category != null)
             return if (category != null) {
                 ScanOutcome.CollectionFound(category)
             } else {
                 ScanOutcome.NotFound(payload.codigo.ifBlank { payload.categoria })
             }
         }
-        val product = when {
-            payload.codigo.isNotBlank() -> productDao.findByQr(payload.codigo)
-            payload.id.isNotBlank() -> productDao.getById(payload.id)
-            else -> null
-        } ?: payload.id.takeIf { it.isNotBlank() }?.let { productDao.getById(it) }
-        val found = product != null
-        recordScan(profileId, payload.codigo.ifBlank { payload.id }, product?.id, found)
+        val product = try {
+            when {
+                payload.codigo.isNotBlank() -> api.getProductoPorQr(payload.codigo).toProduct()
+                payload.id.isNotBlank() -> api.getProducto(payload.id).toProduct()
+                else -> null
+            }
+        } catch (http: HttpException) {
+            if (http.code() == 404) null
+            else return ScanOutcome.NotFound("Error del servidor (HTTP ${http.code()})")
+        } catch (_: Exception) {
+            return ScanOutcome.NotFound("Sin conexión con el servidor")
+        }
         return if (product != null) {
+            upsertLocalInMemory(product)
             ScanOutcome.ProductFound(product.id)
         } else {
-            ScanOutcome.NotFound(payload.codigo.ifBlank { "sin código" })
+            ScanOutcome.NotFound(payload.codigo.ifBlank { payload.id.ifBlank { "sin código" } })
         }
     }
 
-    fun observeQuotes(profileId: String, includeAll: Boolean): Flow<List<com.example.lou_araya_macram.data.local.QuoteEntity>> {
-        val source = if (includeAll) quoteDao.observeAll() else quoteDao.observeByProfile(profileId)
-        return source.flowOn(Dispatchers.IO)
+    fun observeQuotes(profileId: String, includeAll: Boolean): Flow<List<QuoteEntity>> =
+        solicitudesState.map { list ->
+            if (includeAll) list else list.filter { it.profileId.equals(profileId, ignoreCase = true) }
+        }
+
+    suspend fun refrescarSolicitudes(): List<QuoteEntity> {
+        return try {
+            val now = System.currentTimeMillis()
+            val remotos = api.getSolicitudes().mapIndexed { idx, dto ->
+                dto.solicitudAEntidad(now - idx)
+            }
+            solicitudesState.value = remotos
+            remotos
+        } catch (e: Exception) {
+            solicitudesState.value = emptyList()
+            throw e
+        }
     }
 
-    suspend fun saveRequest(profileId: String, clientName: String, request: CustomRequest): Result<Unit> {
-        val existing = quoteDao.getById(request.id)
-        val entity = if (existing == null) {
-            request.copy(clientName = clientName.ifBlank { request.clientName })
-                .toQuoteEntity(profileId, System.currentTimeMillis())
-                .also { quoteDao.insert(it) }
-        } else {
-            request.toQuoteEntity(
-                profileId = existing.profileId,
-                createdAt = existing.createdAt,
-            ).also { quoteDao.update(it) }
+    suspend fun saveRequest(profileId: String, clientName: String, request: CustomRequest): Result<Unit> =
+        runCatching {
+            val existing = solicitudesState.value.firstOrNull { it.id == request.id }
+            val entity = if (existing == null) {
+                request.copy(clientName = clientName.ifBlank { request.clientName })
+                    .toQuoteEntity(profileId, System.currentTimeMillis())
+            } else {
+                request.toQuoteEntity(
+                    profileId = existing.profileId,
+                    createdAt = existing.createdAt,
+                )
+            }
+            val savedDto = if (existing == null) {
+                api.createSolicitud(entity.toSolicitudDto())
+            } else {
+                api.updateSolicitud(entity.id, entity.toSolicitudDto())
+            }
+            val savedEntity = savedDto.solicitudAEntidad(entity.createdAt)
+            solicitudesState.update { list ->
+                val without = list.filterNot { it.id == savedEntity.id }
+                listOf(savedEntity) + without
+            }
         }
-        return runCatching {
-            if (existing == null) api.createSolicitud(entity.toSolicitudDto())
-            else api.updateSolicitud(entity.id, entity.toSolicitudDto())
-        }.map { }
-    }
 
     suspend fun submitQuote(draft: QuoteDraft): String {
         val localId = newQuoteId()
         val entity = draft.toEntity(localId, System.currentTimeMillis())
-        quoteDao.insert(entity)
-        runCatching { api.createSolicitud(entity.toSolicitudDto()) }
-        return localId
+        val created = api.createSolicitud(entity.toSolicitudDto())
+        val savedEntity = created.solicitudAEntidad(entity.createdAt)
+        solicitudesState.update { list -> listOf(savedEntity) + list.filterNot { it.id == savedEntity.id } }
+        return created.id
     }
 
-    private suspend fun recordScan(
-        profileId: String,
-        code: String,
-        productId: String?,
-        found: Boolean,
-    ) {
-        val existing = qrScanDao.find(profileId, code)
-        val now = System.currentTimeMillis()
-        if (existing == null) {
-            qrScanDao.insert(
-                QrScanEntity(
-                    profileId = profileId,
-                    code = code,
-                    productId = productId,
-                    found = found,
-                    scannedAt = now,
-                ),
-            )
-        } else {
-            qrScanDao.updateStamp(existing.id, now, found, productId)
-        }
-    }
+    suspend fun obtenerEventos(): List<EventoMapaDto> = api.getEventos()
 
-    private suspend fun ensureSeeded() {
-        seedMutex.withLock {
-            if (seeded) return
-            if (productDao.count() == 0) {
-                productDao.insertAll(SampleCatalog.products.map { it.toEntity() })
+    private fun upsertLocalInMemory(product: Product) {
+        productosState.update { list ->
+            val idx = list.indexOfFirst { it.id == product.id }
+            if (idx >= 0) {
+                list.toMutableList().apply { set(idx, product) }
+            } else {
+                list + product
             }
-            seeded = true
         }
     }
 

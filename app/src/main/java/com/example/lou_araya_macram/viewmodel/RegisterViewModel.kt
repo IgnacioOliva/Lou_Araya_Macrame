@@ -80,6 +80,7 @@ class RegisterViewModel(
                     is AuthOutcome.Success -> isSuccess = true
                     is AuthOutcome.EmailError -> emailError = result.message
                     is AuthOutcome.PasswordError -> passwordError = result.message
+                    is AuthOutcome.ConnectionError -> errorMessage = result.message
                 }
             } catch (e: Exception) {
                 errorMessage = null

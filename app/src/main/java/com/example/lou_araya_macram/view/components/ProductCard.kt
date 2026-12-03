@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.lou_araya_macram.data.local.SampleCatalog
+import com.example.lou_araya_macram.data.repository.IndicadorRepository
 import com.example.lou_araya_macram.model.Product
 import com.example.lou_araya_macram.view.theme.Lou_Araya_MacraméTheme
 
@@ -40,6 +41,7 @@ fun ProductCard(
     onToggleFavorite: () -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
+    valorDolarClp: Double? = null,
 ) {
     Card(onClick = onOpen, modifier = modifier.fillMaxWidth()) {
         Box {
@@ -93,6 +95,13 @@ fun ProductCard(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
+            valorDolarClp?.let { dolar ->
+                Text(
+                    text = "~ ${IndicadorRepository.formatearUsd(product.priceClp, dolar)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
                 text = product.availability.label,
                 style = MaterialTheme.typography.bodySmall,

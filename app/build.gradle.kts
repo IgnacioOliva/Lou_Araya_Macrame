@@ -1,9 +1,15 @@
 import java.util.Properties
+import org.gradle.testing.jacoco.tasks.JacocoReport
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    jacoco
+}
+
+jacoco {
+    toolVersion = "0.8.13"
 }
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -57,6 +63,9 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -90,10 +99,65 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
     testImplementation(libs.kotest.assertions.core)
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+tasks.register<JacocoReport>("jacocoTestReport") {
+    dependsOn("testDebugUnitTest")
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+
+    val logicIncludes = listOf(
+        "com/example/lou_araya_macram/viewmodel/**",
+        "com/example/lou_araya_macram/data/repository/**",
+        "com/example/lou_araya_macram/data/remote/**",
+        "com/example/lou_araya_macram/data/session/**",
+        "com/example/lou_araya_macram/data/ProductBridge*",
+        "com/example/lou_araya_macram/data/local/Mappers*",
+        "com/example/lou_araya_macram/model/**",
+        "com/example/lou_araya_macram/util/PasswordHasher*",
+        "com/example/lou_araya_macram/view/auth/Validaciones*",
+        "com/example/lou_araya_macram/view/components/Format*",
+    )
+    val excludes = listOf(
+        "**/R.class",
+        "**/R$*.class",
+        "**/BuildConfig.*",
+        "**/Manifest*.*",
+        "**/*Test*.*",
+        "**/*\$Companion.class",
+        "**/*\$Companion\$*.class",
+        "**/MockData*.class",
+        "**/SampleCatalog*.class",
+    )
+
+    val kotlinClasses = files(
+        fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
+            include(logicIncludes)
+            exclude(excludes)
+        },
+        fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
+            include(logicIncludes)
+            exclude(excludes)
+        },
+    )
+
+    classDirectories.setFrom(kotlinClasses)
+    sourceDirectories.setFrom(files("src/main/java"))
+    executionData.setFrom(
+        fileTree(layout.buildDirectory) {
+            include(
+                "jacoco/testDebugUnitTest.exec",
+                "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec",
+            )
+        },
+    )
 }

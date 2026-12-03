@@ -16,12 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.lou_araya_macram.R
+import com.example.lou_araya_macram.view.components.RemoteImage
 import com.example.lou_araya_macram.view.components.girarSuave
 import com.example.lou_araya_macram.view.components.rebotar
 import com.example.lou_araya_macram.view.theme.TerracottaPrimary
@@ -37,9 +36,9 @@ fun WelcomeScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        // Imagen de fondo local desde la carpeta drawable
-        Image(
-            painter = painterResource(id = R.drawable.fondo_macrame), // Cambia "fondo_macrame" si tu archivo se llama diferente
+        // Imagen de fondo servida desde el backend (/imagenes/fondo_macrame.png)
+        RemoteImage(
+            path = "/imagenes/fondo_macrame.png",
             contentDescription = "Fondo Macramé",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
@@ -95,8 +94,8 @@ fun WelcomeScreen(
                     .animateContentSize(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.producto_colgante),
+                RemoteImage(
+                    path = "/imagenes/producto_colgante.png",
                     contentDescription = "Colgante de macramé",
                     modifier = Modifier
                         .size(120.dp)

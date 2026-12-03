@@ -12,14 +12,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}")
 @AutoConfigureMockMvc
+@EmbeddedKafka(partitions = 1, topics = "catalogo.eventos")
 class ProductoControllerTest {
 
     private static Path tempDb;
@@ -85,5 +87,26 @@ class ProductoControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.info.title").value("Lou Araya Macramé - Catálogo Service"))
             .andExpect(jsonPath("$.paths['/productos']").exists());
+    }
+
+    @Test
+    void sirveEventosFavoritosEImagenesDesdeBackend() throws Exception {
+        mockMvc.perform(get("/eventos"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].nombre").value("Feria Pueblo Artesanal"))
+            .andExpect(jsonPath("$[0].imagenUrl").value("/imagenes/feria_artesanal.png"));
+
+        mockMvc.perform(get("/imagenes/banner_bodas.png"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(post("/favoritos/ana@correo.cl/p-aura"))
+            .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/favoritos/ana@correo.cl"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0]").value("p-aura"));
+
+        mockMvc.perform(delete("/favoritos/ana@correo.cl/p-aura"))
+            .andExpect(status().isNoContent());
     }
 }

@@ -27,6 +27,24 @@ interface ApiService {
     @DELETE("productos/{id}")
     suspend fun deleteProducto(@Path("id") id: String): Response<Unit>
 
+    @GET("eventos")
+    suspend fun getEventos(): List<EventoMapaDto>
+
+    @GET("favoritos/{profileId}")
+    suspend fun getFavoritos(@Path("profileId") profileId: String): List<String>
+
+    @POST("favoritos/{profileId}/{productId}")
+    suspend fun addFavorito(
+        @Path("profileId") profileId: String,
+        @Path("productId") productId: String,
+    ): Response<Unit>
+
+    @DELETE("favoritos/{profileId}/{productId}")
+    suspend fun removeFavorito(
+        @Path("profileId") profileId: String,
+        @Path("productId") productId: String,
+    ): Response<Unit>
+
     @GET("solicitudes")
     suspend fun getSolicitudes(): List<SolicitudDto>
 

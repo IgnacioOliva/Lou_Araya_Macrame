@@ -63,6 +63,7 @@ class LoginViewModel(
                     }
                     is AuthOutcome.EmailError -> emailError = result.message
                     is AuthOutcome.PasswordError -> passwordError = result.message
+                    is AuthOutcome.ConnectionError -> errorMessage = result.message
                 }
             } catch (e: Exception) {
                 passwordError = "No se pudo iniciar sesión. Inténtalo nuevamente."

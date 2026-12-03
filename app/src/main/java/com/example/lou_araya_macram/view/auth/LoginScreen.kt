@@ -163,6 +163,18 @@ fun LoginScreen(
                         .clickable { }
                 )
 
+                viewModel.errorMessage?.let { mensaje ->
+                    Text(
+                        text = mensaje,
+                        color = Color(0xFFC62828),
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Button(
@@ -198,17 +210,12 @@ fun LoginScreen(
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true)
 @Composable
 private fun LoginScreenPreview() {
-    val dao = object : com.example.lou_araya_macram.data.local.UserDao {
-        override suspend fun insertUser(user: com.example.lou_araya_macram.data.local.UserEntity) = 0L
-        override suspend fun updateProfile(id: Long, name: String, email: String, phone: String) = Unit
-        override suspend fun getUserByEmail(email: String) = null
-    }
     com.example.lou_araya_macram.view.theme.Lou_Araya_MacraméTheme {
         LoginScreen(
             onNavigateBack = {},
             onNavigateToRegister = {},
             onLoginSuccess = { _, _, _ -> },
-            viewModel = LoginViewModel(com.example.lou_araya_macram.data.repository.UsuarioRepository(dao)),
+            viewModel = LoginViewModel(com.example.lou_araya_macram.data.repository.UsuarioRepository()),
         )
     }
 }

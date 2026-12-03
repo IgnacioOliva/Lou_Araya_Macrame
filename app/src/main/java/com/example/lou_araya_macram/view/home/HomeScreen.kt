@@ -21,11 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.lou_araya_macram.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.lou_araya_macram.model.Product
@@ -33,6 +31,7 @@ import com.example.lou_araya_macram.model.UserRole
 import com.example.lou_araya_macram.viewmodel.HomeViewModel
 import com.example.lou_araya_macram.view.LocalAppContainer
 import com.example.lou_araya_macram.view.components.ProductArtwork
+import com.example.lou_araya_macram.view.components.RemoteImage
 import com.example.lou_araya_macram.view.components.girarSuave
 import com.example.lou_araya_macram.view.components.rebotar
 import com.example.lou_araya_macram.view.components.formatClp
@@ -201,8 +200,8 @@ fun HomeScreenContent(
                 colors = CardDefaults.cardColors(containerColor = TerracottaPrimary)
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    Image(
-                        painter = painterResource(id = R.drawable.banner_bodas),
+                    RemoteImage(
+                        path = "/imagenes/banner_bodas.png",
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -268,8 +267,8 @@ fun HomeScreenContent(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.producto_tapiz),
+                    RemoteImage(
+                        path = "/imagenes/producto_tapiz.png",
                         contentDescription = "Tapiz de macramé",
                         modifier = Modifier
                             .size(96.dp)

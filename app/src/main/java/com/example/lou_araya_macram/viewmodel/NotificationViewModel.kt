@@ -1,6 +1,9 @@
 package com.example.lou_araya_macram.viewmodel
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.Factory
 import androidx.lifecycle.viewModelScope
@@ -8,32 +11,38 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.lou_araya_macram.data.repository.ComunicacionRepository
 import com.example.lou_araya_macram.di.AppContainer
-import com.example.lou_araya_macram.model.gestion.MockData
 import com.example.lou_araya_macram.model.gestion.NotificationItem
 import com.example.lou_araya_macram.model.gestion.NotificationType
 import com.example.lou_araya_macram.model.gestion.UserRole
 import kotlinx.coroutines.launch
 
 class NotificationViewModel(
-    private val repository: ComunicacionRepository? = null,
+    private val repository: ComunicacionRepository,
 ) : ViewModel() {
-    val notifications = mutableStateListOf<NotificationItem>().apply {
-        addAll(MockData.sampleNotifications)
-    }
+    val notifications = mutableStateListOf<NotificationItem>()
+    var isLoading by mutableStateOf(false)
+        private set
+    var errorMessage by mutableStateOf<String?>(null)
+        private set
 
     init {
         refrescar()
     }
 
     fun refrescar() {
-        val repo = repository ?: return
         viewModelScope.launch {
-            repo.obtenerNotificaciones().onSuccess { remotas ->
-                if (remotas.isNotEmpty()) {
+            isLoading = true
+            errorMessage = null
+            repository.obtenerNotificaciones()
+                .onSuccess { remotas ->
                     notifications.clear()
                     notifications.addAll(remotas)
                 }
-            }
+                .onFailure { error ->
+                    notifications.clear()
+                    errorMessage = "No se pudieron cargar las notificaciones del backend: ${error.message ?: "sin conexión"}"
+                }
+            isLoading = false
         }
     }
 
@@ -47,21 +56,31 @@ class NotificationViewModel(
             isRead = false,
             targetRole = UserRole.CLIENTE,
         )
-        notifications.add(0, item)
-        repository?.let { repo ->
-            viewModelScope.launch { repo.crearNotificacion(item) }
+        viewModelScope.launch {
+            errorMessage = null
+            repository.crearNotificacion(item)
+                .onSuccess { creada -> notifications.add(0, creada) }
+                .onFailure { error ->
+                    errorMessage = "No se pudo publicar la notificación en el backend: ${error.message ?: "sin conexión"}"
+                }
         }
     }
 
     fun sincronizarActualizacion(item: NotificationItem) {
-        repository?.let { repo ->
-            viewModelScope.launch { repo.actualizarNotificacion(item) }
+        viewModelScope.launch {
+            repository.actualizarNotificacion(item)
+                .onFailure { error ->
+                    errorMessage = "No se pudo actualizar la notificación: ${error.message ?: "sin conexión"}"
+                }
         }
     }
 
     fun sincronizarEliminacion(id: String) {
-        repository?.let { repo ->
-            viewModelScope.launch { repo.eliminarNotificacion(id) }
+        viewModelScope.launch {
+            repository.eliminarNotificacion(id)
+                .onFailure { error ->
+                    errorMessage = "No se pudo eliminar la notificación: ${error.message ?: "sin conexión"}"
+                }
         }
     }
 

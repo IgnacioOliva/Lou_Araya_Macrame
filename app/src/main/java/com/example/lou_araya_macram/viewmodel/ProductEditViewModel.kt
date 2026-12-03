@@ -60,7 +60,11 @@ class ProductEditViewModel(
                 _uiState.update { it.copy(loading = false, isAdmin = false) }
                 return@launch
             }
-            val product = repository.getProduct(productId)
+            val product = try {
+                repository.getProduct(productId)
+            } catch (_: Exception) {
+                null
+            }
             if (product == null) {
                 _uiState.update { it.copy(loading = false, isAdmin = true, missing = true) }
             } else {
@@ -136,7 +140,7 @@ class ProductEditViewModel(
         }
         _uiState.update { it.copy(saving = true) }
         viewModelScope.launch {
-            repository.updateProduct(
+            val result = repository.updateProduct(
                 source.copy(
                     name = current.name.trim(),
                     description = current.description.trim(),
@@ -148,7 +152,17 @@ class ProductEditViewModel(
                     materials = current.materials.trim(),
                 ),
             )
-            _uiState.update { it.copy(saving = false, saved = true) }
+            _uiState.update {
+                if (result.isSuccess) {
+                    it.copy(saving = false, saved = true)
+                } else {
+                    it.copy(
+                        saving = false,
+                        saved = false,
+                        nameError = "Sin conexión con el servidor. No se pudo guardar.",
+                    )
+                }
+            }
         }
     }
 

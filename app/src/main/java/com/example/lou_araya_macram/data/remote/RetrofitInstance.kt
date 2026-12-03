@@ -16,6 +16,14 @@ object RetrofitInstance {
     val api: ApiService
         get() = if (usarLocal) apiLocal else apiRemota
 
+    fun resolveImageUrl(path: String): String {
+        val trimmed = path.trim()
+        if (trimmed.isEmpty()) return ""
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed
+        val base = BASE_URL_LOCAL.trimEnd('/')
+        return if (trimmed.startsWith("/")) "$base$trimmed" else "$base/$trimmed"
+    }
+
     private fun crear(baseUrl: String): ApiService {
         return Retrofit.Builder()
             .baseUrl(baseUrl)
