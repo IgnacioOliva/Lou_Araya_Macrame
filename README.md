@@ -229,8 +229,9 @@ signingConfigs {
 - **Configuración:** `app/build.gradle.kts` + `keystore.properties`
 
 ### 6.3 Capturas de evidencia (APK firmado, `.jks` y Trello)
+<img width="1346" height="701" alt="image" src="https://github.com/user-attachments/assets/4be71f35-9ab0-4bf4-89d8-e530f6189bd9" />
+<img width="1355" height="676" alt="image" src="https://github.com/user-attachments/assets/77dc7201-8e7c-4640-9ec7-64ceb684c9bd" />
+<img width="1346" height="428" alt="image" src="https://github.com/user-attachments/assets/3b106aaa-b112-412e-8b26-b34c9369df68" />
 
-> Espacios listos para adjuntar las capturas finales del equipo en el repositorio / informe:
-> - **Captura APK firmado y verificación `apksigner` / `.jks`:** `docs/evidencias/apk-firmado-jks.png`
-> - **Captura tablero Trello con planificación distribuida:** `docs/evidencias/trello-planificacion.png`
-> - **Captura reporte de cobertura JaCoCo (95,32% líneas / 88,12% instrucciones):** `docs/evidencias/jacoco-cobertura.png`
+
+
